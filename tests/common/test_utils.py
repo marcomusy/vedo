@@ -81,6 +81,25 @@ def test_triangle_solver_three_sides() -> None:
     assert np.isclose(t["ac"], np.arctan2(4, 3))
 
 
+def test_triangle_solver_side_b_and_two_angles() -> None:
+    # equilateral triangle: b=1, all angles pi/3 -> a=1, c=1
+    ang = np.pi / 3
+    t = triangle_solver(b=1, bc=ang, ab=ang)[0]
+    assert np.isclose(t["a"], 1.0)
+    assert np.isclose(t["c"], 1.0)
+    assert np.isclose(t["ac"], ang)
+
+    # obtuse angle ab (2*pi/3): isosceles with a=b=1 -> c=sqrt(3)
+    t = triangle_solver(b=1, bc=np.pi / 6, ab=2 * np.pi / 3)[0]
+    assert np.isclose(t["a"], 1.0)
+    assert np.isclose(t["c"], np.sqrt(3))
+
+    # obtuse angle ac (2*pi/3): a=c=1, b=sqrt(3)
+    t = triangle_solver(b=np.sqrt(3), ac=2 * np.pi / 3, bc=np.pi / 6)[0]
+    assert np.isclose(t["a"], 1.0)
+    assert np.isclose(t["c"], 1.0)
+
+
 def test_otsu_threshold_initializes_the_whole_ratio() -> None:
     # np.divide with where= but no out= leaves the empty-denominator bins uninitialized,
     # and their values can win the argmax; numpy warns about it.
