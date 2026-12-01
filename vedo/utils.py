@@ -1546,7 +1546,7 @@ def triangle_solver(**input_dict):
     elif b is not None and bc is not None and ab is not None:
         h = b * np.sin(bc)
         a = h / np.sin(ac)
-        c = np.sqrt(a * a + b * b)
+        c = b * np.cos(bc) + a * np.cos(ac)
 
     elif c is not None and ac is not None and bc is not None:
         h = c * np.sin(bc)
