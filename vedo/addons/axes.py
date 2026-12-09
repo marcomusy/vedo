@@ -1671,7 +1671,7 @@ def add_global_axes(axtype=None, c=None, bounds=()) -> None:
                 return
         ocf.Update()
 
-        oc_mapper = vtki.new("HierarchicalPolyDataMapper")
+        oc_mapper = vtki.new("PolyDataMapper")
         oc_mapper.SetInputConnection(0, ocf.GetOutputPort(0))
         oc_actor = vtki.vtkActor()
         oc_actor.SetMapper(oc_mapper)
