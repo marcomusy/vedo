@@ -758,14 +758,15 @@ class PointsVisualAnnotationsMixin:
     ) -> vtki.vtkCaptionActor2D | None:
         """
         Create a 2D caption to an object which follows the camera movements.
-        Latex is not supported. Returns the same input object for concatenation.
+        LaTeX is not supported. Returns the `vtkCaptionActor2D`, or `None`
+        if there is no text to display.
 
         See also `flagpole()`, `flagpost()`, `labels()` and `legend()`
         with similar functionality.
 
         Args:
             txt (str):
-                text to be rendered. The default is the file name.
+                text to render. By default, use the file name or, if unavailable, the object name.
             point (list):
                 anchoring point. The default is None.
             size (list):
@@ -773,7 +774,7 @@ class PointsVisualAnnotationsMixin:
             padding (float):
                 padding space of the caption box in pixels. The default is 5.
             font (str):
-                font name. Use a monospace font for better rendering. The default is "VictorMono".
+                font name. Use a monospace font for better rendering. The default is "Calco".
                 Type `vedo -r fonts` for a font demo.
                 Check [available fonts here](https://vedo.embl.es/fonts).
             justify (str):
@@ -781,7 +782,7 @@ class PointsVisualAnnotationsMixin:
             vspacing (float):
                 vertical spacing between lines. The default is 1.
             c (str):
-                text and box color. The default is 'lb'.
+                text and box color. The default (`None`) halves the object's RGB values.
             alpha (float):
                 text and box transparency. The default is 1.
             lw (int):
