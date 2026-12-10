@@ -1006,6 +1006,9 @@ def build_palette(color1, color2, n, hsv=True) -> np.ndarray:
     if hsv:
         color1 = rgb2hsv(color1)
         color2 = rgb2hsv(color2)
+    else:
+        color1 = get_color(color1)
+        color2 = get_color(color2)
     c1 = np.asarray(color1)
     c2 = np.asarray(color2)
     cols = []

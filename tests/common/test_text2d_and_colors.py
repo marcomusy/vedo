@@ -5,7 +5,7 @@ import pytest
 
 from vedo import Text2D
 import vedo.colors as colors_module
-from vedo.colors import get_color, color_map
+from vedo.colors import build_palette, get_color, color_map
 
 
 # ── Text2D.alpha ──────────────────────────────────────────────────────────────
@@ -138,3 +138,12 @@ def test_color_map_array_input() -> None:
     result = color_map(vals, "hot", vmin=0, vmax=1)
     assert result.shape == (10, 3)
     assert np.all(result >= 0) and np.all(result <= 1)
+
+
+# ── colors.build_palette ──────────────────────────────────────────────────────
+
+def test_build_palette_rgb_accepts_any_color_format() -> None:
+    expected = np.linspace(get_color("red"), get_color("blue"), 3)
+    assert np.allclose(build_palette("red", "blue", 3, hsv=False), expected)
+    rgb255 = build_palette((255, 0, 0), (0, 0, 255), 3, hsv=False)
+    assert np.allclose(rgb255, [[1, 0, 0], [0.5, 0, 0.5], [0, 0, 1]])
