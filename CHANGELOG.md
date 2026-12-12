@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- `make_bands()` returned an empty array when all input values are equal
+  (or the input has a single element) instead of one value per input.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
