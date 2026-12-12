@@ -10,6 +10,7 @@ All notable changes to the project will be documented in this file.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
+- Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject
   malformed cell counts and invalid vertex indices with a clear CLI message.
