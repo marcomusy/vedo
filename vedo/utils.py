@@ -2337,6 +2337,8 @@ def make_bands(inputlist, n):
         return inputlist
     vmin = np.min(inputlist)
     vmax = np.max(inputlist)
+    if vmax == vmin:  # a single value falls in a single band
+        return np.full(len(inputlist), vmin, dtype=float)
     bb = np.linspace(vmin, vmax, n, endpoint=0)
     dr = bb[1] - bb[0]
     bb += dr / 2

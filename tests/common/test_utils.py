@@ -8,6 +8,7 @@ import pytest
 from vedo.utils import (
     line_line_distance,
     make3d,
+    make_bands,
     otsu_threshold,
     segment_segment_distance,
     triangle_solver,
@@ -109,3 +110,9 @@ def test_otsu_threshold_initializes_the_whole_ratio() -> None:
         warnings.simplefilter("error")
         threshold = otsu_threshold(image)
     assert 60 < threshold < 190
+
+
+@pytest.mark.parametrize("values", [[5, 5, 5], [2.5]])
+def test_make_bands_constant_input_keeps_length(values):
+    out = make_bands(values, 3)
+    np.testing.assert_allclose(out, values)
