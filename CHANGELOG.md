@@ -13,6 +13,7 @@ All notable changes to the project will be documented in this file.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject
   malformed cell counts and invalid vertex indices with a clear CLI message.
+- Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling
   unsafe pickle compatibility; legacy scenes retain the explicit opt-in.
