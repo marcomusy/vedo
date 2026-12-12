@@ -1997,6 +1997,9 @@ def precision(x, p: int, vrange=None, delimiter="e") -> str:
 
     x = float(x)
 
+    if np.isinf(x):
+        return "inf" if x > 0 else "-inf"
+
     if x == 0.0 or (vrange is not None and abs(x) < vrange / pow(10, p)):
         return "0"
 
