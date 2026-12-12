@@ -940,9 +940,9 @@ def color_map(value, name="jet", vmin=None, vmax=None):
     if is_array:
         values = np.asarray(value, dtype=float)
         if vmin is None:
-            vmin = np.min(values)
+            vmin = np.nanmin(values)
         if vmax is None:
-            vmax = np.max(values)
+            vmax = np.nanmax(values)
         values = np.clip(values, vmin, vmax)
         denom = vmax - vmin
         if denom == 0:

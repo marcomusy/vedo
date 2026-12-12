@@ -10,6 +10,7 @@ from vedo.utils import (
     make3d,
     make_bands,
     otsu_threshold,
+    precision,
     segment_segment_distance,
     triangle_solver,
 )
@@ -110,6 +111,13 @@ def test_otsu_threshold_initializes_the_whole_ratio() -> None:
         warnings.simplefilter("error")
         threshold = otsu_threshold(image)
     assert 60 < threshold < 190
+
+
+def test_precision_non_finite():
+    assert precision(np.inf, 3) == "inf"
+    assert precision(-np.inf, 3) == "-inf"
+    assert precision(np.nan, 3) == "NaN"
+    assert precision([1.0, np.inf], 3) == "(1.00, inf)"
 
 
 @pytest.mark.parametrize("values", [[5, 5, 5], [2.5]])

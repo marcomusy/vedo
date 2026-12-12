@@ -140,6 +140,13 @@ def test_color_map_array_input() -> None:
     assert np.all(result >= 0) and np.all(result <= 1)
 
 
+def test_color_map_nan_does_not_affect_other_values() -> None:
+    vals = np.array([0.0, np.nan, 1.0])
+    result = color_map(vals, "jet")
+    assert np.allclose(result[0], color_map(0.0, "jet", vmin=0, vmax=1))
+    assert np.allclose(result[2], color_map(1.0, "jet", vmin=0, vmax=1))
+
+
 # ── colors.build_palette ──────────────────────────────────────────────────────
 
 def test_build_palette_rgb_accepts_any_color_format() -> None:
