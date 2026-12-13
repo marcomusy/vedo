@@ -42,6 +42,9 @@ All notable changes to the project will be documented in this file.
 
 
 ## New/Revised Examples
+```
+examples/animation/hessian_demo.py
+```
 
 
 
