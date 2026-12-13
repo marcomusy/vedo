@@ -1038,7 +1038,7 @@ class Spline(Line):
             elif easing == "OutQuad":
                 x = 1.0 - (1 - x) * (1 - x)
             elif easing == "InCubic":
-                x = x * x
+                x = x * x * x
             elif easing == "OutCubic":
                 x = 1.0 - np.power(1 - x, 3)
             elif easing == "InQuart":

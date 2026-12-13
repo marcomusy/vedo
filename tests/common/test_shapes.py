@@ -161,6 +161,16 @@ def test_spline() -> None:
     assert sp.npoints >= 20
 
 
+def test_spline_easing_in_cubic() -> None:
+    # on a straight line the output x/2 is the eased parameter itself
+    t = np.linspace(0.0, 1.0, 11)
+    pts = [[0, 0, 0], [1, 0, 0], [2, 0, 0]]
+    x = Spline(pts, res=11, easing="InCubic").coordinates[:, 0] / 2
+    assert np.allclose(x, t**3)
+    x2 = Spline(pts, res=11, easing="InQuad").coordinates[:, 0] / 2
+    assert np.allclose(x2, t**2)
+
+
 @pytest.mark.parametrize("spline_class", [Spline, KSpline, CSpline])
 def test_closed_splines_duplicate_the_first_point(spline_class) -> None:
     pts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
