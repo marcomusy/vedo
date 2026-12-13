@@ -1843,17 +1843,11 @@ def get_uv(p, x, v):
     vt = vt2 - vt0
     vp = p - x0
 
-    # finding a minor with independent rows
+    # pick the minor with the largest determinant (an absolute threshold
+    # on the determinant depends on the size of the face)
     M = np.array([s, t])
-    mnr = [0, 1]
-    A = M[:, mnr]
-    if np.abs(np.linalg.det(A)) < 0.000001:
-        mnr = [0, 2]
-        A = M[:, mnr]
-        if np.abs(np.linalg.det(A)) < 0.000001:
-            mnr = [1, 2]
-            A = M[:, mnr]
-    Ainv = np.linalg.inv(A)
+    mnr = max(([0, 1], [0, 2], [1, 2]), key=lambda m: abs(np.linalg.det(M[:, m])))
+    Ainv = np.linalg.inv(M[:, mnr])
     alpha_beta = vp[mnr].dot(Ainv)  # [alpha, beta]
     return vt0 + alpha_beta.dot(np.array([vs, vt]))
 

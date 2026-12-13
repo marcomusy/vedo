@@ -17,6 +17,8 @@ All notable changes to the project will be documented in this file.
   reconstruction, including legacy inputs and nested scene assemblies. Reject
   malformed cell counts and invalid vertex indices with a clear CLI message.
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
+- `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
+  it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling
   unsafe pickle compatibility; legacy scenes retain the explicit opt-in.
