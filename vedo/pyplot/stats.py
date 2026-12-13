@@ -560,7 +560,7 @@ def CornerHistogram(
     fs, edges = np.histogram(values, bins=bins, range=vrange)
 
     if minbin:
-        fs = fs[minbin:-1]
+        fs, edges = fs[minbin:], edges[minbin:]
     if logscale:
         fs = np.log10(fs + 1)
     pts = []

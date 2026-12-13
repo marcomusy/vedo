@@ -2180,9 +2180,8 @@ def print_histogram(
         return np.array([])
 
     if minbin:
-        hi = h[0][minbin:-1]
-    else:
-        hi = h[0]
+        h = (h[0][minbin:], h[1][minbin:])
+    hi = h[0]
 
     if char == "\U00002589" and horizontal:
         char = "\U00002586"
