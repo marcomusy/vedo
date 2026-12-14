@@ -11,6 +11,7 @@ from vedo.utils import (
     make_bands,
     otsu_threshold,
     precision,
+    print_histogram,
     segment_segment_distance,
     triangle_solver,
 )
@@ -124,3 +125,13 @@ def test_precision_non_finite():
 def test_make_bands_constant_input_keeps_length(values):
     out = make_bands(values, 3)
     np.testing.assert_allclose(out, values)
+
+
+def test_print_histogram_minbin_skips_only_leading_bins(capsys) -> None:
+    data = np.concatenate([np.full(5, 0.1), [1.1], np.full(2, 2.1), np.full(8, 3.9)])
+    print_histogram(data, bins=4, height=8, minbin=1)
+    rows = [ln for ln in capsys.readouterr().out.splitlines() if "|" in ln]
+    # bins 1, 2 and 3 are kept, each labelled with its own left edge
+    assert len(rows) == 3
+    assert rows[0].startswith("1.05")
+    assert rows[-1].startswith("2.95")
