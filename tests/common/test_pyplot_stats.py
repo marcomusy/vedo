@@ -5,6 +5,13 @@ import numpy as np
 from vedo.pyplot import violin
 
 
+def test_pie_chart_single_fraction() -> None:
+    from vedo.pyplot import pie_chart
+
+    donut = pie_chart([1.0], labels=["all"])
+    assert donut.name == "Donut"
+
+
 def test_violin_unsplined_fill_is_centered_on_x_axis() -> None:
     hist = violin(
         np.array([0.0, 0.0, 1.0, 1.0]),
