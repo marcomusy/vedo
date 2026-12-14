@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from vedo.utils import (
+    get_uv,
     line_line_distance,
     make3d,
     make_bands,
@@ -124,3 +125,13 @@ def test_precision_non_finite():
 def test_make_bands_constant_input_keeps_length(values):
     out = make_bands(values, 3)
     np.testing.assert_allclose(out, values)
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-4])
+@pytest.mark.parametrize("plane", [[0, 1, 2], [0, 2, 1], [2, 1, 0]])
+def test_get_uv_small_faces(scale, plane):
+    # faces smaller than ~1e-3 picked a singular minor when lying in a coordinate plane
+    uv = np.array([[0, 0], [1, 0], [0, 1]], dtype=float)
+    x = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)[:, plane] * scale
+    p = np.array([0.25, 0.5, 0])[plane] * scale
+    np.testing.assert_allclose(get_uv(p, x, uv), [0.25, 0.5])
