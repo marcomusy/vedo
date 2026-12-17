@@ -928,12 +928,16 @@ def handle_default_keypress(plotter, iren, event) -> None:
             if not plotter.camera.GetParallelProjection() and plotter.axes == 0:
                 plotter.axes -= 1  # jump ruler doesnt make sense in perspective mode
             bns = plotter.renderer.ComputeVisiblePropBounds()
-            addons.add_global_axes(axtype=(plotter.axes - 1) % 15, c=None, bounds=bns)
+            addons.add_global_axes(
+                axtype=(plotter.axes - 1) % 15, c=None, bounds=bns, plotter=plotter
+            )
         else:
             if not plotter.camera.GetParallelProjection() and plotter.axes == 12:
                 plotter.axes += 1  # jump ruler doesnt make sense in perspective mode
             bns = plotter.renderer.ComputeVisiblePropBounds()
-            addons.add_global_axes(axtype=(plotter.axes + 1) % 15, c=None, bounds=bns)
+            addons.add_global_axes(
+                axtype=(plotter.axes + 1) % 15, c=None, bounds=bns, plotter=plotter
+            )
         plotter.render()
 
     elif "KP_" in key or key in [
@@ -982,7 +986,9 @@ def handle_default_keypress(plotter, iren, event) -> None:
                         pass
                 plotter.axes_instances[clickedr] = None
             bounds = renderer.ComputeVisiblePropBounds()
-            addons.add_global_axes(axtype=asso[key], c=None, bounds=bounds)
+            addons.add_global_axes(
+                axtype=asso[key], c=None, bounds=bounds, plotter=plotter
+            )
             plotter.interactor.Render()
 
     elif key == "O":

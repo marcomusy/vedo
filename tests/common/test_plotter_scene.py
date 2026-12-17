@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import vedo.vtkclasses as vtki
-from vedo import Arrows, Cube, Plotter, Sphere, Text2D
+from vedo import Arrows, Cone, Cube, Plotter, Sphere, Text2D
 
 
 def test_plotter_scene_object_lookup() -> None:
@@ -103,3 +103,26 @@ def test_plotter_button_registers_actor_and_pick_callback() -> None:
         assert picked == [(button.actor, "PickEvent")]
     finally:
         plt.close()
+
+
+@pytest.mark.rendering
+def test_show_adds_global_axes_to_its_own_plotter() -> None:
+    plt1 = Plotter(axes=1, offscreen=True)
+    plt2 = Plotter(axes=1, offscreen=True)
+
+    try:
+        plt1.add(Cone())
+        plt2.add(Cone())
+        plt1.show()
+        plt2.show()
+
+        axes1 = plt1.axes_instances[0]
+        axes2 = plt2.axes_instances[0]
+        assert axes1 is not None
+        assert axes2 is not None
+        assert axes1 is not axes2
+        assert axes1 in plt1.objects
+        assert axes1 not in plt2.objects
+    finally:
+        plt1.close()
+        plt2.close()

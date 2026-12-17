@@ -1356,7 +1356,7 @@ def Axes(
     return asse
 
 
-def add_global_axes(axtype=None, c=None, bounds=()) -> None:
+def add_global_axes(axtype=None, c=None, bounds=(), plotter=None) -> None:
     """
     Draw axes on scene. Available axes types are
 
@@ -1397,7 +1397,7 @@ def add_global_axes(axtype=None, c=None, bounds=()) -> None:
         )
         ```
     """
-    plt = vedo.current_plotter()
+    plt = vedo.current_plotter() if plotter is None else plotter
     if plt is None:
         return
 
