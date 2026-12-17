@@ -1337,6 +1337,13 @@ class Tube(Mesh):
                 vedo.logger.warning(f"Tube: len(r)={len(r)} != len(points)={npts}")
             if utils.is_sequence(c) and len(c) != npts:
                 vedo.logger.warning(f"Tube: len(c)={len(c)} != len(points)={npts}")
+            if utils.is_sequence(c):
+                # Repeated points are dropped together with their color,
+                # so shift them slightly towards the next point.
+                points = np.array(points, dtype=float)
+                for i in range(npts - 2, 0, -1):
+                    if np.array_equal(points[i], points[i - 1]):
+                        points[i] += 1e-4 * (points[i + 1] - points[i])
             vpoints = vtki.vtkPoints()
             for p in points:
                 vpoints.InsertNextPoint(p)

@@ -231,3 +231,9 @@ def test_shape_pos_and_shift() -> None:
     assert np.allclose(sp.pos(), [6, 6, 7], atol=0.01)
     sp.shift([0, 1, 0])
     assert np.allclose(sp.pos(), [6, 7, 7], atol=0.01)
+
+
+def test_tube_keeps_colors_of_repeated_points() -> None:
+    pts = [(0, 0, 0), (10, 10, 0), (10, 10, 0), (20, 0, 0)]
+    tube = vedo.Tube(pts, c=["red", "green", "blue", "white"])
+    assert len(np.unique(tube.pointdata["TubeColors"], axis=0)) == 4
