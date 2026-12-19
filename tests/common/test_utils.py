@@ -14,6 +14,7 @@ from vedo.utils import (
     precision,
     print_histogram,
     segment_segment_distance,
+    string_match,
     triangle_solver,
 )
 
@@ -162,3 +163,22 @@ def test_print_histogram_vertical_minbin(capsys):
     data = np.repeat([0.1, 1.1, 2.1, 3.9], [5, 1, 2, 8])
     print_histogram(data, bins=2, minbin=1, horizontal=False, bold=False)
     assert capsys.readouterr().out.strip().endswith("1.05...3.90")
+
+
+@pytest.mark.parametrize(
+    ("pattern", "text", "expected"),
+    [
+        ("Elephant?", "Elephant2", True),
+        ("Elephant", "Elephant2", False),
+        ("Eleph*nt*", "Elephao_nt25", True),
+        ("Eleph[aeiou]nt", "Elephant", True),
+        ("Eleph[aeiou]nt", "Elephynt", False),
+        ("file[0-9]", "file5", True),
+        ("file[0-9]", "file-", False),
+        ("file[a-c]", "fileb", True),
+        ("file[!0-9]", "filex", True),
+        ("file[!0-9]", "file5", False),
+    ],
+)
+def test_string_match(pattern, text, expected) -> None:
+    assert string_match(pattern, text) is expected

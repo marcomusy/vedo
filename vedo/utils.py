@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
+import fnmatch
 import os
 import shutil
 import time
@@ -2076,20 +2077,7 @@ def string_match(pattern: str, text: str) -> bool:
         string_match("Eleph[aeiou]nt", "Elephant")  # True
         string_match("Eleph[aeiou]nt", "Elephynt")  # False
     """
-    # Characters we DON'T want to escape: *, ?, [, ]
-    # Step 1: Temporarily replace wildcards with placeholders
-    pattern = pattern.replace("*", "__STAR__").replace("?", "__QMARK__")
-
-    # Step 2: Escape everything else
-    pattern = re.escape(pattern)
-
-    # Step 3: Restore wildcards (and allow [] to be unescaped)
-    pattern = pattern.replace("__STAR__", ".*").replace("__QMARK__", ".")
-    pattern = pattern.replace(r"\[", "[").replace(r"\]", "]")
-
-    # Step 4: Anchor for full match
-    pattern = "^" + pattern + "$"
-    return bool(re.match(pattern, text))
+    return fnmatch.fnmatchcase(text, pattern)
 
 
 def print_histogram(
