@@ -538,6 +538,8 @@ def CornerHistogram(
 
     Use `vrange` to restrict the range of the histogram.
 
+    Use `minbin` to skip the leading bins.
+
     Use `nmax` to limit the sampling to this max nr of entries
 
     Use `pos` to assign its position:
@@ -558,16 +560,15 @@ def CornerHistogram(
         values = values[idxs]
 
     fs, edges = np.histogram(values, bins=bins, range=vrange)
+    centers = (edges[:-1] + edges[1:]) / 2
 
     if minbin:
-        fs = fs[minbin:-1]
+        fs, centers = fs[minbin:], centers[minbin:]
     if logscale:
         fs = np.log10(fs + 1)
-    pts = []
-    for i in range(len(fs)):
-        pts.append([(edges[i] + edges[i + 1]) / 2, fs[i]])
 
-    cplot = CornerPlot(pts, pos, s, title, c, bg, lines, dots)
+    # Separate coordinate arrays also handle the case of exactly two bins.
+    cplot = CornerPlot([centers, fs], pos, s, title, c, bg, lines, dots)
     cplot.SetNumberOfYLabels(2)
     cplot.SetNumberOfXLabels(3)
     tprop = vtki.vtkTextProperty()

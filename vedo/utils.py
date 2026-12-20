@@ -2168,15 +2168,16 @@ def print_histogram(
             data = data[(data >= vrange[0]) & (data <= vrange[1])]
 
     try:
-        h = np.histogram(data, bins=bins)
+        counts, edges = np.histogram(data, bins=bins)
     except TypeError as e:
         vedo.logger.error(f"cannot compute histogram: {e}")
         return np.array([])
 
-    if minbin:
-        hi = h[0][minbin:-1]
-    else:
-        hi = h[0]
+    hi = counts[minbin:]
+    if not len(hi):
+        return data
+    # Retain the matching edges, including the final right edge.
+    edges = edges[len(counts) - len(hi):]
 
     if char == "\U00002589" and horizontal:
         char = "\U00002586"
@@ -2210,14 +2211,14 @@ def print_histogram(
                     line += " "
             line += "\n"
             his += line
-        his += "%.2f" % h[1][0] + "." * (bins) + "%.2f" % h[1][-1] + "\n"
+        his += "%.2f" % edges[0] + "." * len(hi) + "%.2f" % edges[-1] + "\n"
         return his
 
     def _h():
         his = ""
         if title:
             his += title + "\n"
-        xl = ["%.2f" % n for n in h[1]]
+        xl = ["%.2f" % n for n in edges]
         lxl = [len(l) for l in xl]
         bars = h0 / maxh0 * height
         his += spacer + " " * int(max(bars) + 2 + max(lxl)) + "%s\n" % maxh0

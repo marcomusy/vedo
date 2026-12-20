@@ -12,6 +12,7 @@ from vedo.utils import (
     make_bands,
     otsu_threshold,
     precision,
+    print_histogram,
     segment_segment_distance,
     triangle_solver,
 )
@@ -135,3 +136,21 @@ def test_get_uv_small_faces(scale, plane):
     x = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)[:, plane] * scale
     p = np.array([0.25, 0.5, 0])[plane] * scale
     np.testing.assert_allclose(get_uv(p, x, uv), [0.25, 0.5])
+
+
+@pytest.mark.parametrize("minbin", [0, 1, 2, 3, 4, -2])
+def test_print_histogram_minbin_skips_only_leading_bins(capsys, minbin):
+    data = np.repeat([0.1, 1.1, 2.1, 3.9], [5, 1, 2, 8])
+    result = print_histogram(data, bins=4, height=8, minbin=minbin, char="#", bold=False)
+    rows = [line.split("|") for line in capsys.readouterr().out.splitlines() if "|" in line]
+    expected_labels = ["0.10", "1.05", "2.00", "2.95"][minbin:]
+    expected_lengths = [10, 2, 4, 16][minbin:]
+    assert [label.strip() for label, _ in rows] == expected_labels
+    assert [len(bar.strip()) for _, bar in rows] == expected_lengths
+    np.testing.assert_array_equal(result, data)
+
+
+def test_print_histogram_vertical_minbin(capsys):
+    data = np.repeat([0.1, 1.1, 2.1, 3.9], [5, 1, 2, 8])
+    print_histogram(data, bins=2, minbin=1, horizontal=False, bold=False)
+    assert capsys.readouterr().out.strip().endswith("1.05...3.90")
