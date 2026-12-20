@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 from vedo.utils import (
-    circle_from_3points,
     line_line_distance,
     make3d,
     make_bands,
@@ -46,6 +45,8 @@ def test_make3d(input_values, expected) -> None:
 
 
 def test_circle_from_3points_integer_coordinates() -> None:
+    from vedo.utils import circle_from_3points
+
     # The product of the squared edge lengths is 2**32.
     points = np.array([[0, 0, 3], [256, 0, 3], [0, 256, 3]], dtype=np.int32)
     np.testing.assert_allclose(circle_from_3points(*points), [128, 128, 3])
