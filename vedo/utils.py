@@ -1617,9 +1617,9 @@ def circle_from_3points(p1, p2, p3) -> np.ndarray:
     print(mag(c-p1), mag(c-p2), mag(c-p3))
     ```
     """
-    p1 = np.asarray(p1)
-    p2 = np.asarray(p2)
-    p3 = np.asarray(p3)
+    p1 = np.asarray(p1, dtype=float)
+    p2 = np.asarray(p2, dtype=float)
+    p3 = np.asarray(p3, dtype=float)
     v1 = p2 - p1
     v2 = p3 - p1
     v11 = np.dot(v1, v1)

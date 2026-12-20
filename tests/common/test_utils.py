@@ -46,6 +46,14 @@ def test_make3d(input_values, expected) -> None:
     assert np.array_equal(result, expected)
 
 
+def test_circle_from_3points_integer_coordinates() -> None:
+    from vedo.utils import circle_from_3points
+
+    # The product of the squared edge lengths is 2**32.
+    points = np.array([[0, 0, 3], [256, 0, 3], [0, 256, 3]], dtype=np.int32)
+    np.testing.assert_allclose(circle_from_3points(*points), [128, 128, 3])
+
+
 def test_line_line_distance() -> None:
     d, pt1, pt2, t1, t2 = line_line_distance([0, 0, 0], [1, 0, 0], [0, 5, 1], [0, 6, 1])
     assert np.isclose(d, 1.0)
