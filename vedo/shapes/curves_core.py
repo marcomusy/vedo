@@ -4,6 +4,7 @@ from __future__ import annotations
 
 """Core curve and spline primitives."""
 
+from itertools import pairwise
 from typing import Any
 import numpy as np
 
@@ -1311,7 +1312,8 @@ class Tube(Mesh):
             res (int):
                 resolution, number of the sides of the tube
             c (color):
-                constant color or list of colors for each point.
+                constant color or list of colors for each point. Repeated points
+                in a colored polyline are slightly separated along the line.
 
         Examples:
             Create a tube along a line, with data associated to each point:
@@ -1331,13 +1333,17 @@ class Tube(Mesh):
 
                 ![](https://vedo.embl.es/images/basic/tube.png)
         """
+        per_point_colors = utils.is_sequence(c)
         if utils.is_sequence(points):
             npts = len(points)
             if utils.is_sequence(r) and len(r) != npts:
                 vedo.logger.warning(f"Tube: len(r)={len(r)} != len(points)={npts}")
-            if utils.is_sequence(c) and len(c) != npts:
+            if per_point_colors and len(c) != npts:
                 vedo.logger.warning(f"Tube: len(c)={len(c)} != len(points)={npts}")
             vpoints = vtki.vtkPoints()
+            if per_point_colors and len(c) == npts:
+                # Keep small offsets representable even at large coordinates.
+                vpoints.SetDataTypeToDouble()
             for p in points:
                 vpoints.InsertNextPoint(p)
             line = vtki.new("PolyLine")
@@ -1354,6 +1360,9 @@ class Tube(Mesh):
 
         elif isinstance(points, Mesh):
             polyln = points.dataset
+            if per_point_colors:
+                polyln = vtki.vtkPolyData()
+                polyln.ShallowCopy(points.dataset)
             if polyln.GetNumberOfLines() == 0:
                 vedo.logger.warning("Tube: input Mesh contains no lines — result may be empty.")
             n = polyln.GetNumberOfPoints()
@@ -1368,7 +1377,6 @@ class Tube(Mesh):
         tuf.SetNumberOfSides(res)
         tuf.SetSidesShareVertices(True)
         tuf.SetGenerateTCoords(0)
-        tuf.SetInputData(polyln)
         if utils.is_sequence(r):
             arr = utils.numpy2vtk(r, dtype=float)
             arr.SetName("TubeRadius")
@@ -1378,9 +1386,7 @@ class Tube(Mesh):
         else:
             tuf.SetRadius(r)
 
-        usingColScals = False
-        if utils.is_sequence(c):
-            usingColScals = True
+        if per_point_colors:
             cc = vtki.vtkUnsignedCharArray()
             cc.SetName("TubeColors")
             cc.SetNumberOfComponents(3)
@@ -1389,17 +1395,97 @@ class Tube(Mesh):
                 rc, gc, bc = get_color(ic)
                 cc.InsertTuple3(i, int(255 * rc), int(255 * gc), int(255 * bc))
             polyln.GetPointData().AddArray(cc)
+            if len(c) == polyln.GetNumberOfPoints():
+                polyln = self._separate_repeated_points(polyln)
             c = None
+        tuf.SetInputData(polyln)
         tuf.Update()
 
         super().__init__(tuf.GetOutput(), c, alpha)
         self.phong()
-        if usingColScals:
+        if per_point_colors:
             self.mapper.SetScalarModeToUsePointFieldData()
             self.mapper.ScalarVisibilityOn()
             self.mapper.SelectColorArray("TubeColors")
             self.mapper.Modified()
         self.name = "Tube"
+
+    @staticmethod
+    def _separate_repeated_points(polyln):
+        """Separate consecutive coincident points while preserving their attributes."""
+        if not polyln.GetNumberOfLines():
+            return polyln
+
+        coordinates = utils.vtk2numpy(polyln.GetPoints().GetData())
+        lines = polyln.GetLines()
+        offsets = utils.vtk2numpy(lines.GetOffsetsArray())
+        connectivity = utils.vtk2numpy(lines.GetConnectivityArray()).copy()
+        moved_points = []
+        source_ids = []
+
+        for start, stop in pairwise(offsets):
+            ids = connectivity[start:stop]
+            points = coordinates[ids].astype(np.float64)
+            boundaries = np.flatnonzero(np.any(points[1:] != points[:-1], axis=1)) + 1
+            if len(boundaries) in (0, len(points) - 1):
+                continue  # No repeats, or all points coincide.
+
+            boundaries = np.r_[0, boundaries, len(points)]
+            for run in np.flatnonzero(np.diff(boundaries) > 1):
+                first, last = boundaries[run:run + 2]
+                size = last - first
+
+                # Spread a repeated run over a small fraction of an adjacent
+                # segment, preserving the endpoints of the polyline.
+                if last < len(points):
+                    indices = np.arange(first + 1, last)
+                    neighbor = points[last]
+                    fractions = np.arange(1, size) / (size - 1)
+                else:
+                    indices = np.arange(first, last - 1)
+                    neighbor = points[first - 1]
+                    fractions = np.arange(size - 1, 0, -1) / (size - 1)
+
+                origin = points[first]
+                delta = neighbor - origin
+                axes = delta != 0
+                # At large coordinates, separate points by at least one
+                # representable step along an axis that changes.
+                spacing = np.abs(np.nextafter(origin[axes], neighbor[axes]) - origin[axes])
+                min_fraction = np.min(spacing / np.abs(delta[axes]))
+                extent = min(max(1e-4, (size - 1) * min_fraction), (size - 1) / size)
+                shifted = origin + extent * fractions[:, None] * delta
+                source_ids.extend(ids[indices])
+                next_id = len(coordinates) + len(moved_points)
+                ids[indices] = np.arange(next_id, next_id + len(indices))
+                moved_points.extend(shifted)
+
+        if not moved_points:
+            return polyln
+
+        # Give moved points their own IDs so shared vertices in other lines are
+        # unaffected. Copy all attributes, including colors and tube radii.
+        separated = vtki.vtkPolyData()
+        separated.ShallowCopy(polyln)
+        vpoints = vtki.vtkPoints()
+        vpoints.SetData(utils.numpy2vtk(np.vstack((coordinates, moved_points))))
+        separated.SetPoints(vpoints)
+        new_lines = vtki.vtkCellArray()
+        new_lines.SetData(
+            utils.numpy2vtk(offsets, dtype="id"),
+            utils.numpy2vtk(connectivity, dtype="id"),
+        )
+        separated.SetLines(new_lines)
+
+        source_data = polyln.GetPointData()
+        point_data = separated.GetPointData()
+        point_data.Initialize()
+        point_data.CopyAllOn()
+        point_data.CopyAllocate(source_data, vpoints.GetNumberOfPoints())
+        point_data.CopyData(source_data, 0, len(coordinates), 0)
+        for index, source_id in enumerate(source_ids, start=len(coordinates)):
+            point_data.CopyData(source_data, int(source_id), index)
+        return separated
 
 
 def ThickTube(pts, r1, r2, res=12, c=None, alpha=1.0) -> Mesh:

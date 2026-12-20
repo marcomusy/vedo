@@ -155,6 +155,61 @@ def test_tube() -> None:
     assert tb.ncells > 0
 
 
+@pytest.mark.parametrize("points", [
+    [(0, 0, 0), (10, 10, 0), (10, 10, 0), (20, 0, 0)],
+    [(0, 0, 0), (0, 0, 0), (0, 0, 0), (10, 10, 0), (20, 0, 0)],
+    [(0, 0, 0), (10, 10, 0), (10, 10, 0), (10, 10, 0), (20, 0, 0)],
+    [(0, 0, 0), (10, 10, 0), (20, 0, 0), (20, 0, 0), (20, 0, 0)],
+    np.array([(0, 0, 0), (10, 10, 0), (10, 10, 0), (20, 0, 0)]) + 1e6,
+])
+@pytest.mark.parametrize("as_line", [False, True])
+def test_tube_keeps_colors_of_repeated_points(points, as_line):
+    original = np.array(points, dtype=float)
+    source = Line(points) if as_line else original
+    colors = list(range(len(points)))
+    radii = np.linspace(0.1, 0.2, len(points))
+    if as_line:
+        source.pointdata["SourceId"] = np.arange(len(points))
+
+    tube = Tube(source, c=colors, r=radii)
+    tube_colors = tube.pointdata["TubeColors"]
+    for index, radius in enumerate(radii):
+        mask = np.isclose(tube.pointdata["TubeRadius"], radius)
+        expected = np.array(vedo.get_color(colors[index])) * 255
+        assert mask.any()
+        assert np.all(tube_colors[mask] == expected.astype(np.uint8))
+        if as_line:
+            assert np.all(tube.pointdata["SourceId"][mask] == index)
+
+    if as_line:
+        np.testing.assert_array_equal(source.coordinates, original)
+        assert source.pointdata.keys() == ["SourceId"]
+    else:
+        np.testing.assert_array_equal(source, points)
+    np.testing.assert_array_equal(tube.base, original[0])
+    np.testing.assert_array_equal(tube.top, original[-1])
+
+
+def test_tube_repeated_points_preserves_shared_line_vertices():
+    points = [[0, 0, 0], [1, 0, 0], [1, 0, 0], [2, 0, 0], [1, 1, 0]]
+    mesh = vedo.Mesh([points, [], [4, 0, 1, 2, 3, 2, 2, 4]])
+    mesh.celldata["LineId"] = [0, 1]
+    tube = Tube(mesh, c=list(range(len(points))), r=0.1)
+    assert len(np.unique(tube.pointdata["TubeColors"], axis=0)) == len(points)
+    np.testing.assert_array_equal(np.unique(tube.celldata["LineId"]), [0, 1])
+    np.testing.assert_array_equal(mesh.coordinates, points)
+
+
+def test_tube_repeated_points_at_large_coordinates():
+    points = np.array([(0, 0, 0), (10, 10, 0), (10, 10, 0), (10, 10, 0), (20, 0, 0)]) + 1e15
+    tube = Tube(points, c=list(range(len(points))), r=1)
+    assert len(np.unique(tube.pointdata["TubeColors"], axis=0)) == len(points)
+
+
+def test_tube_all_coincident_points():
+    assert Tube([(0, 0, 0)] * 3, c=["r", "g", "b"]).npoints == 0
+
+
 def test_spline() -> None:
     pts = [[0, 0, 0], [1, 1, 0], [2, 0, 0], [3, 1, 0]]
     sp = Spline(pts, res=20)
