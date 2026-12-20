@@ -24,6 +24,7 @@ All notable changes to the project will be documented in this file.
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
+- Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
 - Preserve per-point colors in `Tube` when consecutive points coincide, including repeated endpoints and line meshes.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling

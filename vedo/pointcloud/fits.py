@@ -157,9 +157,10 @@ def fit_line(points: np.ndarray | vedo.Points) -> vedo.shapes.Line:
 
 def fit_circle(points: np.ndarray | vedo.Points) -> tuple:
     """
-    Fits a circle through a set of 3D points, with a very fast non-iterative method.
+    Fits a circle through a set of 2D or 3D points, with a very fast non-iterative method.
 
     Returns the tuple `(center, radius, normal_to_circle)`.
+    For 2D points the center is 2D and the normal is (0, 0, 1).
 
     .. warning::
         trying to fit s-shaped points will inevitably lead to instabilities and
@@ -213,7 +214,7 @@ def fit_circle(points: np.ndarray | vedo.Points) -> tuple:
 
     c, _ = _rotate_points([x0, y0, 0], (0, 0, 1), n0)
 
-    return c[0] + offs, R, n0
+    return c[0][: len(offs)] + offs, R, n0
 
 
 def fit_plane(points: np.ndarray | vedo.Points, signed=False) -> vedo.shapes.Plane:

@@ -137,3 +137,12 @@ def test_fit_circle_offset_center() -> None:
     center, radius, normal = fit_circle(pts)
     assert np.isclose(radius, r, atol=0.05)
     assert np.allclose(center[:2], [cx, cy], atol=0.05)
+
+
+def test_fit_circle_2d_points() -> None:
+    angles = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    pts = np.column_stack([3 + 2 * np.cos(angles), 1 + 2 * np.sin(angles)])
+    center, radius, normal = fit_circle(pts)
+    assert np.allclose(center, [3, 1])
+    assert np.isclose(radius, 2)
+    assert np.allclose(normal, [0, 0, 1])
