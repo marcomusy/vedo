@@ -1436,7 +1436,7 @@ class Plotter:
 
             <img src="https://user-images.githubusercontent.com/32848391/72752870-ab7d5280-3bc3-11ea-8911-9ace00211e23.png" width="600">
         """
-        addons.add_global_axes(axtype, c)
+        addons.add_global_axes(axtype, c, plotter=self)
         return self
 
     def add_legend_box(self, **kwargs) -> vedo.addons.LegendBox:
@@ -2306,7 +2306,7 @@ class Plotter:
         if self.axes is not None:
             if viewup != "2d" or self.axes in [1, 8] or isinstance(self.axes, dict):
                 bns = self.renderer.ComputeVisiblePropBounds()
-                addons.add_global_axes(self.axes, bounds=bns)
+                addons.add_global_axes(self.axes, bounds=bns, plotter=self)
 
         # Backend ###############################################################
         if vedo.settings.default_backend in ["ipyvtk", "trame"]:
