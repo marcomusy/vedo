@@ -76,7 +76,7 @@ def pie_chart(
     fractions = np.array(fractions, dtype=float)
     angles = np.add.accumulate(2 * np.pi * fractions)
     angles[-1] = 2 * np.pi
-    if angles[-2] > 2 * np.pi:
+    if len(angles) > 1 and angles[-2] > 2 * np.pi:
         raise RuntimeError("pie_chart: fractions must sum to 1.")
 
     if c is None:
