@@ -449,7 +449,7 @@ def histogram(*args, **kwargs):
         vrange (list):
             restrict the range of the histogram
         density (bool):
-            normalize the area to 1 by dividing by the nr of entries and bin size
+            divide each bin by its width and by the nr of entries (the sum of the weights, if given), so that the area is 1 when all entries are inside the range
         logscale (bool):
             use logscale on y-axis
         fill (bool):
