@@ -964,7 +964,7 @@ class Arc(Line):
         ar.SetResolution(res)
         ar.Update()
 
-        super().__init__(ar.GetOutput(), c, alpha)
+        super().__init__(ar.GetOutput(), c=c, alpha=alpha)
         self.lw(2).lighting("off")
         if point2 is not None:  # nb: not center
             self.pos(center)
