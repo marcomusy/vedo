@@ -836,16 +836,15 @@ class Actor3DHelper:
         return self.apply_transform(LT)
 
     def reorient(self, old_axis, new_axis, rotation=0, rad=False) -> Self:
-        """Rotate object to a new orientation."""
-        if rad:
-            rotation *= 180 / np.pi
-        axis = old_axis / np.linalg.norm(old_axis)
-        direction = new_axis / np.linalg.norm(new_axis)
-        angle = np.arccos(np.dot(axis, direction)) * 180 / np.pi
-        self.actor.RotateZ(rotation)
-        a, b, c = np.cross(axis, direction)
-        self.actor.RotateWXYZ(angle, c, b, a)
-        return self
+        """
+        Rotate object from the direction `old_axis` to `new_axis`.
+
+        Use `rotation` to first rotate the object around `old_axis`.
+        """
+        q = self.transform.position
+        LT = vedo.LinearTransform()
+        LT.reorient(old_axis, new_axis, q, rotation, rad, xyplane=False)
+        return self.apply_transform(LT)
 
     def bounds(self) -> np.ndarray:
         """

@@ -39,7 +39,7 @@ plt += Box(pos=(0, 0.5, 0), size=(2.6, 3, 2.6)).wireframe().c("gray", 0.2)
 
 # ############################################################ the physics
 def loop_func(event):
-    global t, Lrot, precess, cm, gpos
+    global t, Lrot, precess, cm, gpos, gaxis
     # Update rotational and translational state from torque/forces.
     t += dt
     Fspring = -ks * versor(gpos - top) * (mag(gpos - top) - Lrest)
@@ -49,8 +49,9 @@ def loop_func(event):
     cm += (precess / M) * dt
     gpos = cm - 1 / 2 * Ls * versor(Lrot)
 
-    # set orientation along gaxis and rotate it around its axis by omega*t degrees
-    gyro.reorient([0, 0, 1], Lrot, rotation=omega * t, rad=True).pos(gpos)
+    # move the gyro axis to the direction of Lrot, and spin it by omega*dt around it
+    gyro.reorient(gaxis, Lrot, rotation=omega * dt, rad=True).pos(gpos)
+    gaxis = versor(Lrot)
     spring = Spring(top, gpos, r1=0.06, thickness=0.01).c("gray")
     plt.remove("Spring").add(spring)
     plt.render()
