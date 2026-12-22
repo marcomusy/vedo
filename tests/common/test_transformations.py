@@ -40,6 +40,15 @@ def test_linear_transform_rotate_y() -> None:
     assert np.allclose(result, [1, 0, 0], atol=1e-6)
 
 
+def test_transform_point_keeps_double_precision() -> None:
+    point = [500000.123, 4000000.456, 100.789]
+    nlt = NonLinearTransform()
+    for transform in (LinearTransform().translate([1, 0, 0]), nlt):
+        expected = np.add(point, [transform is not nlt, 0, 0])
+        for result in (transform.transform_point(point), transform.move(point)):
+            np.testing.assert_allclose(result, expected, rtol=0, atol=1e-8)
+
+
 def test_linear_transform_scale() -> None:
     lt = LinearTransform().scale([2, 3, 4])
     result = lt.transform_point([1, 1, 1])

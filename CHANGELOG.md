@@ -11,6 +11,8 @@ All notable changes to the project will be documented in this file.
   the one being shown, so an earlier plotter lost its axes (issue #1201).
 - `make_bands()` returned an empty array when all input values are equal
   (or the input has a single element) instead of one value per input.
+- `transform_point()` and `move()` of a single point in `LinearTransform` and
+  `NonLinearTransform` no longer round the result to single precision.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix viewport-specific clearing and finalize offscreen render windows on close.

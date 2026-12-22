@@ -199,7 +199,7 @@ class LinearTransform:
         """
         if len(p) == 2:
             p = [p[0], p[1], 0]
-        return np.array(self.T.TransformFloatPoint(p))
+        return np.array(self.T.TransformDoublePoint(p))
 
     def move(self, obj):
         """
@@ -231,7 +231,7 @@ class LinearTransform:
             n = len(obj)
             if n == 2:
                 obj = [obj[0], obj[1], 0]
-            return np.array(self.T.TransformFloatPoint(obj))
+            return np.array(self.T.TransformDoublePoint(obj))
 
         obj.apply_transform(self)
         return obj
@@ -1314,7 +1314,7 @@ class NonLinearTransform:
         """
         if len(p) == 2:
             p = [p[0], p[1], 0]
-        return np.array(self.T.TransformFloatPoint(p))
+        return np.array(self.T.TransformDoublePoint(p))
 
     def move(self, obj):
         """
