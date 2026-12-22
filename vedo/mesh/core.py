@@ -2379,18 +2379,24 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             vpts.GetPoint(i, pts2[i])
 
         if use_fallback and n > 1:
+            def classify_hit(index):
+                """Return VTK's inside (1), outside (0) or error (-1) code."""
+                face = self.dataset.GetCell(idlist.GetId(index))
+                return face.EvaluatePosition(
+                    pts2[index], [0.0] * 3, vtki.mutable(0), [0.0] * 3,
+                    vtki.mutable(0.0), [0.0] * face.GetNumberOfPoints(),
+                )
+
             # Cell locators report each incident cell at shared edges/vertices.
             # Keep alternating entrance/exit hits as OBBTree does. This also
             # removes near-edge hits on adjacent faces admitted by tol, without
             # merging nearby entrance and exit points on a thin surface.
             scale = max(mag(p1 - p0), np.max(np.abs(pts2)))
             epsilon = 8 * np.finfo(float).eps * scale
-            keep = np.zeros(n, dtype=bool)
+            keep = []
             last, last_sense = None, 0
             polygon = vtki.get_class("Polygon")
             for i in range(n):
-                if last is not None and mag(pts2[i] - pts2[last]) <= epsilon:
-                    continue
                 cell = self.dataset.GetCell(idlist.GetId(i))
                 normal = [0.0, 0.0, 0.0]
                 if cell.IsA("vtkTriangleStrip"):
@@ -2408,10 +2414,23 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 else:
                     polygon.ComputeNormal(cell.GetPoints(), normal)
                 sense = np.sign(np.dot(normal, p1 - p0))
-                if sense and sense == last_sense:
+                if last is not None and (
+                    (sense and sense == last_sense)
+                    or mag(pts2[i] - pts2[last]) <= epsilon
+                ):
+                    # Prefer a hit inside the face to a near miss on a neighbor.
+                    last_id = idlist.GetId(keep[-1])
+                    adjacent = any(
+                        self.dataset.IsPointUsedByCell(cell.GetPointId(j), last_id)
+                        for j in range(cell.GetNumberOfPoints())
+                    )
+                    if adjacent and classify_hit(keep[-1]) == 0 and classify_hit(i) == 1:
+                        keep[-1] = i
                     continue
-                keep[i] = True
+                # Keep the original crossing order even if we replace its face.
                 last, last_sense = i, sense
+                if not keep or mag(pts2[i] - pts2[keep[-1]]) > epsilon:
+                    keep.append(i)
             pts2 = pts2[keep]
 
         if return_ids:

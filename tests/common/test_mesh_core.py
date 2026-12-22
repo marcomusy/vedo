@@ -71,6 +71,56 @@ def test_intersect_with_line_near_shared_edge(direction) -> None:
     assert np.linalg.norm(points[0]) == pytest.approx(400, abs=0.5)
 
 
+@pytest.mark.parametrize("height, expected_z", [(0, 0), (-1, -0.0001)])
+def test_intersect_with_line_prefers_hit_over_near_miss(height, expected_z) -> None:
+    vertices = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, height]]
+    mesh = Mesh([vertices, [[0, 1, 2], [1, 3, 2]]])
+    # Just past the shared edge x + y = 1, only the second triangle is hit.
+    a, b = [0.5001, 0.5, 1], [0.5001, 0.5, -1]
+    for p0, p1 in [(a, b), (b, a)]:
+        points, ids = mesh.intersect_with_line(p0, p1, tol=1e-3, return_ids=True)
+        np.testing.assert_allclose(points, [[0.5001, 0.5, expected_z]])
+        np.testing.assert_array_equal(ids, [1])
+
+
+@pytest.mark.skipif(
+    not ((9, 7, 0) <= vtk_version <= (9, 7, 1)),
+    reason="Exercises the StaticCellLocator duplicate filter",
+)
+def test_intersect_with_line_opposite_normals_keep_next_hit() -> None:
+    # The lower pair shares an edge, the upper pair uses separate vertices.
+    vertices = [
+        [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+        [0, 0, 0.75], [1, 0, 0.75], [0, 1, 0.75],
+        [1, 0, 0.75], [0, 1, 0.75], [1, 1, 0.75],
+    ]
+    mesh = Mesh([vertices, [[0, 1, 2], [1, 2, 3], [4, 5, 6], [7, 8, 9]]])
+    a, b = [0.5001, 0.5, -1], [0.5001, 0.5, 1]
+    points, ids = mesh.intersect_with_line(a, b, tol=1e-3, return_ids=True)
+    np.testing.assert_array_equal(ids, [1, 3])
+    np.testing.assert_allclose(points[:, 2], [0, 0.75])
+
+
+@pytest.mark.skipif(
+    not ((9, 7, 0) <= vtk_version <= (9, 7, 1)),
+    reason="Exercises the StaticCellLocator duplicate filter",
+)
+def test_intersect_with_line_replacement_on_shared_edge() -> None:
+    # After replacing the first near miss, the next two faces meet at one hit.
+    vertices = [
+        [0.5, -0.5, 0], [1.5, -0.5, 0], [0.5, 0.5, 0], [1.5, 0.5, 1], [0.5, 1.5, 0],
+        [0, 0, 0.75], [1, 0, 0.75], [0, 1, 0.75],
+        [1, 0, 0.75], [0, 1, 0.75], [1, 1, 0.75],
+    ]
+    mesh = Mesh([vertices, [[0, 2, 1], [1, 2, 3], [2, 3, 4], [5, 6, 7], [8, 9, 10]]])
+    offset = 1 / 4096
+    a, b = [0.5 + offset, 0.5, -1], [0.5 + offset, 0.5, 1]
+    points, ids = mesh.intersect_with_line(a, b, tol=1e-3, return_ids=True)
+    np.testing.assert_allclose(points[:, 2], [offset, 0.75])
+    assert ids[0] in (1, 2)
+    assert ids[1] == 4
+
+
 @pytest.mark.skipif(
     not ((9, 7, 0) <= vtk_version <= (9, 7, 1)),
     reason="Exercises near-miss tolerance in the VTK 9.7.0–9.7.1 StaticCellLocator workaround",
