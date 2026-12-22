@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 import vedo
-from vedo import LinearTransform, NonLinearTransform, Sphere
+from vedo import Assembly, Box, LinearTransform, NonLinearTransform, Sphere
 
 
 # ── LinearTransform ──────────────────────────────────────────────────────────
@@ -144,3 +144,14 @@ def test_non_linear_transform_main_axes_are_real_and_finite() -> None:
     assert np.isrealobj(axes)
     assert np.isfinite(axes).all()
     np.testing.assert_allclose(axes.T @ axes, np.diag([4, 9, 16]), atol=1e-5)
+
+
+@pytest.mark.parametrize("rotation", [0, 40])
+def test_assembly_reorient_matches_mesh(rotation) -> None:
+    mesh = Box(length=4, width=2, height=0.1)
+    asse = Assembly([mesh.clone()])
+    for obj in (mesh, asse):
+        # the later moves must keep the new orientation
+        obj.rotate_z(30).pos(1, 1, 1)
+        obj.reorient([0, 0, 1], [1, 2, 3], rotation=rotation).pos(3, 2, 1)
+    np.testing.assert_allclose(asse.bounds(), mesh.bounds(), atol=1e-5)
