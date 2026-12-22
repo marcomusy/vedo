@@ -79,7 +79,7 @@ class Histogram1D(Figure):
             errors (bool):
                 show error bars
             density (bool):
-                normalize the area to 1 by dividing by the nr of entries and bin size
+                divide each bin by its width and by the nr of entries (the sum of the weights, if given), so that the area is 1 when all entries are inside the range
             logscale (bool):
                 use logscale on y-axis
             max_entries (int):
@@ -205,10 +205,18 @@ class Histogram1D(Figure):
         if density and logscale:
             vedo.logger.warning("Histogram1D: density and logscale are mutually exclusive; logscale ignored.")
         if density:
-            scaled_errors = unscaled_errors / (ntot * binsize)
-            fs = fs / (ntot * binsize)
+            # Divide each bin by its own width and by the total weight of the
+            # entries (their number when no weights are given).
+            binsizes = np.diff(edges)
+            wtot = ntot if weights is None else float(np.sum(weights))
+            scaled_errors = unscaled_errors / (wtot * binsizes)
+            fs = fs / (wtot * binsizes)
             if ytitle == " ":
-                ytitle = f"counts / ({ntot} x {utils.precision(binsize, 3)})"
+                swtot = ntot if weights is None else utils.precision(wtot, 4)
+                if np.allclose(binsizes, binsize):
+                    ytitle = f"counts / ({swtot} x {utils.precision(binsize, 3)})"
+                else:
+                    ytitle = f"counts / ({swtot} x bin size)"
         elif logscale:
             se_up = np.log10(fs + unscaled_errors + 1)
             se_dw = np.log10(np.clip(fs - unscaled_errors, 0, None) + 1)
