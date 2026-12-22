@@ -30,6 +30,24 @@ def test_arc_construction() -> None:
     assert isinstance(arc, Arc)
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        dict(center=(0, 0, 0), point1=(1, 0, 0), point2=(0, 1, 0)),
+        dict(point1=(1, 0, 0), normal=(0, 0, 1), angle=90),
+    ],
+)
+def test_arc_is_open_and_honors_color_and_alpha(kwargs) -> None:
+    arc = Arc(**kwargs, res=100, c="red", alpha=0.3)
+    assert not arc.is_closed
+    assert np.allclose(arc.color(), vedo.colors.get_color("red"))
+    assert np.isclose(arc.alpha(), 0.3)
+    # a quarter circle of radius 1 from (1, 0, 0) to (0, 1, 0)
+    assert np.isclose(arc.length(), np.pi / 2, rtol=1e-4)
+    assert np.allclose(arc.eval(0.5), [np.sqrt(0.5), np.sqrt(0.5), 0], atol=1e-4)
+    assert np.allclose(arc.eval(1), [0, 1, 0], atol=1e-4)
+
+
 def test_sphere() -> None:
     sp = Sphere(r=2, res=12)
     assert sp.npoints > 0

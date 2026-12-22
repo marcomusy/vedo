@@ -13,6 +13,7 @@ All notable changes to the project will be documented in this file.
   (or the input has a single element) instead of one value per input.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
+- Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
