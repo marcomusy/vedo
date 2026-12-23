@@ -402,3 +402,24 @@ def test_merge_accepts_raw_vtk_polydata() -> None:
     merged = merge(raw, flag=True)
     assert merged.npoints == 3
     assert np.asarray(merged.pointdata["OriginalMeshID"]).size == 3
+
+
+@pytest.mark.parametrize("plane,index", [("x", 0), ("y", 1), ("z", 2)])
+def test_project_on_plane_cartesian_intercept(plane, index) -> None:
+    # `point` is the intercept of the cartesian plane: it used to be ignored,
+    # and the mesh was always flattened at its own position.
+    sphere = Sphere().pos(1, 2, 3)
+    others = [i for i in range(3) if i != index]
+
+    projected = sphere.clone().project_on_plane(plane, point=5.0)
+    np.testing.assert_allclose(projected.coordinates[:, index], 5.0)
+    np.testing.assert_allclose(
+        projected.coordinates[:, others], sphere.coordinates[:, others]
+    )
+
+    projected = sphere.clone().project_on_plane(plane, point=0)
+    np.testing.assert_allclose(projected.coordinates[:, index], 0.0)
+
+    # without an intercept the mesh is flattened at its current position
+    projected = sphere.clone().project_on_plane(plane)
+    np.testing.assert_allclose(projected.coordinates[:, index], index + 1.0)

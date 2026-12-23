@@ -357,7 +357,8 @@ class PointTransformMixin:
                 represents x-plane, y-plane and z-plane, respectively.
                 Otherwise, plane should be an instance of `vedo.shapes.Plane`.
             point (float, array):
-                if plane is `str`, point should be a float represents the intercept.
+                if plane is `str`, point should be a float represents the intercept
+                (by default the object position along that axis).
                 Otherwise, point is the camera point of perspective projection
             direction (array):
                 direction of oblique projection
@@ -383,18 +384,11 @@ class PointTransformMixin:
         """
         coords = self.coordinates
 
-        if plane == "x":
-            coords[:, 0] = self.transform.position[0]
-            intercept = self.xbounds()[0] if point is None else point
-            self.x(intercept)
-        elif plane == "y":
-            coords[:, 1] = self.transform.position[1]
-            intercept = self.ybounds()[0] if point is None else point
-            self.y(intercept)
-        elif plane == "z":
-            coords[:, 2] = self.transform.position[2]
-            intercept = self.zbounds()[0] if point is None else point
-            self.z(intercept)
+        if isinstance(plane, str) and plane in ("x", "y", "z"):
+            # Setting the coordinates below resets the transformation,
+            # so the intercept must be written in the coordinates themselves.
+            i = "xyz".index(plane)
+            coords[:, i] = self.transform.position[i] if point is None else point
 
         elif isinstance(plane, vedo.shapes.Plane):
             normal = plane.normal / np.linalg.norm(plane.normal)

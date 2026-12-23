@@ -7,6 +7,7 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
 - `Plotter.show()` added the global axes to the last created plotter instead of
