@@ -32,6 +32,8 @@ All notable changes to the project will be documented in this file.
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
 - Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
+- Fix `fit_line()`, `fit_circle()`, `fit_plane()` and `fit_sphere()` returning wrong results for point
+  clouds far from the origin, by computing in double precision (`fit_sphere()` also centers the data).
 - Preserve per-point colors in `Tube` when consecutive points coincide, including repeated endpoints and line meshes.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling

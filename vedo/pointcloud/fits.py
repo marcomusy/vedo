@@ -139,7 +139,7 @@ def fit_line(points: np.ndarray | vedo.Points) -> vedo.shapes.Line:
     """
     if isinstance(points, Points):
         points = points.coordinates
-    data = np.asarray(points)
+    data = np.asarray(points, dtype=float)
     datamean = data.mean(axis=0)
     _, dd, vv = np.linalg.svd(data - datamean)
     vv = vv[0]
@@ -171,7 +171,7 @@ def fit_circle(points: np.ndarray | vedo.Points) -> tuple:
     """
     if isinstance(points, Points):
         points = points.coordinates
-    data = np.asarray(points)
+    data = np.asarray(points, dtype=float)
 
     offs = data.mean(axis=0)
     data, n0 = _rotate_points(data - offs)
@@ -234,7 +234,7 @@ def fit_plane(points: np.ndarray | vedo.Points, signed=False) -> vedo.shapes.Pla
     """
     if isinstance(points, Points):
         points = points.coordinates
-    data = np.asarray(points)
+    data = np.asarray(points, dtype=float)
     datamean = data.mean(axis=0)
     pts = data - datamean
     res = np.linalg.svd(pts)
@@ -429,7 +429,10 @@ def fit_sphere(coords: np.ndarray | vedo.Points) -> vedo.shapes.Sphere:
     """
     if isinstance(coords, Points):
         coords = coords.coordinates
-    coords = np.array(coords)
+    coords = np.array(coords, dtype=float)
+    # solve around the mean, else large offsets swamp the radius
+    mean = coords.mean(axis=0)
+    coords -= mean
     n = len(coords)
     A = np.zeros((n, 4))
     A[:, :-1] = coords * 2
@@ -448,7 +451,7 @@ def fit_sphere(coords: np.ndarray | vedo.Points) -> vedo.shapes.Sphere:
         vedo.logger.warning("in fit_sphere(), could not find a valid sphere!")
         return None
     radius = np.sqrt(t)[0]
-    center = np.array([C[0][0], C[1][0], C[2][0]])
+    center = np.array([C[0][0], C[1][0], C[2][0]]) + mean
     if len(residue) > 0:
         residue = np.sqrt(residue[0]) / n
     else:
