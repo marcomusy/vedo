@@ -314,3 +314,12 @@ def test_shape_pos_and_shift() -> None:
     assert np.allclose(sp.pos(), [6, 6, 7], atol=0.01)
     sp.shift([0, 1, 0])
     assert np.allclose(sp.pos(), [6, 7, 7], atol=0.01)
+
+
+@pytest.mark.parametrize("flip", [lambda ln: ln.reverse(), lambda ln: ln.mirror("x")])
+def test_line_reverse_keeps_point_data_on_its_points(flip) -> None:
+    ln = Line([[1, 0, 0], [2, 0, 0], [4, 0, 0]])
+    ln.pointdata["x"] = [1.0, 2.0, 4.0]
+    flip(ln)
+    assert np.allclose(np.abs(ln.coordinates[:, 0]), [4, 2, 1])
+    assert np.allclose(ln.pointdata["x"], [4, 2, 1])

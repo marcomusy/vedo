@@ -496,7 +496,14 @@ class Line(Mesh):
         return asurface
 
     def reverse(self):
-        """Reverse the points sequence order."""
+        """Reverse the points sequence order, together with their point data."""
+        pdata = self.dataset.GetPointData()
+        for i in range(pdata.GetNumberOfArrays()):
+            varr = pdata.GetArray(i)
+            if varr:  # None for non-numeric arrays
+                arr = utils.vtk2numpy(varr)
+                arr[:] = arr[::-1].copy()
+                varr.Modified()
         self.coordinates = np.flip(self.coordinates, axis=0)
         self.base, self.top = self.top, self.base
         return self
