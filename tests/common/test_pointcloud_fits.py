@@ -146,3 +146,38 @@ def test_fit_circle_2d_points() -> None:
     assert np.allclose(center, [3, 1])
     assert np.isclose(radius, 2)
     assert np.allclose(normal, [0, 0, 1])
+
+
+# ── far from the origin ──────────────────────────────────────────────────────
+
+def test_fit_sphere_far_from_origin() -> None:
+    u = np.random.default_rng(0).normal(size=(2000, 3))
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    for offset in [1e5, 1e6]:
+        sphere = fit_sphere(Points(2 * u + offset))
+        assert sphere is not None
+        assert np.isclose(sphere.radius, 2, atol=0.05)
+        assert np.allclose(sphere.center - offset, 0, atol=0.05)
+
+
+def test_fit_plane_far_from_origin() -> None:
+    xy = np.random.default_rng(0).uniform(-10, 10, size=(2000, 2))
+    pts = Points(np.column_stack([xy, np.zeros(2000)]) + 1e6)
+    plane = fit_plane(pts)
+    assert np.allclose(np.abs(plane.normal), [0, 0, 1], atol=0.01)
+    assert np.allclose(plane.center, pts.coordinates.astype(float).mean(axis=0), rtol=0, atol=0.1)
+
+
+def test_fit_line_far_from_origin() -> None:
+    t = np.random.default_rng(0).uniform(-10, 10, size=2000)
+    pts = Points(np.outer(t, [1, 2, 2]) / 3 + 1e6)
+    line = fit_line(pts)
+    assert np.allclose(line.center, pts.coordinates.astype(float).mean(axis=0), rtol=0, atol=0.01)
+
+
+def test_fit_circle_far_from_origin() -> None:
+    a = np.random.default_rng(0).uniform(0, 2 * np.pi, size=2000)
+    circle = np.column_stack([2 * np.cos(a), 2 * np.sin(a), np.zeros(2000)])
+    center, radius, _ = fit_circle(Points(circle + 1e6))
+    assert np.isclose(radius, 2, atol=0.05)
+    assert np.allclose(center - 1e6, 0, atol=0.05)
