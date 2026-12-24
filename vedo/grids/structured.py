@@ -320,8 +320,7 @@ class StructuredGrid(PointAlgorithms, MeshVisual):
         """Return a clone copy of the StructuredGrid. Alias of `copy()`."""
         if deep:
             newrg = vtki.vtkStructuredGrid()
-            newrg.CopyStructure(self.dataset)
-            newrg.CopyAttributes(self.dataset)
+            newrg.DeepCopy(self.dataset)
             newvol = StructuredGrid(newrg)
         else:
             newvol = StructuredGrid(self.dataset)

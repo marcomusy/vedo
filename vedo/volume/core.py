@@ -390,8 +390,7 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
         """Return a clone copy of the Volume. Alias of `copy()`."""
         if deep:
             newimg = vtki.vtkImageData()
-            newimg.CopyStructure(self.dataset)
-            newimg.CopyAttributes(self.dataset)
+            newimg.DeepCopy(self.dataset)
             newvol = Volume(newimg)
         else:
             newvol = Volume(self.dataset)

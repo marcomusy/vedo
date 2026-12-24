@@ -22,6 +22,8 @@ All notable changes to the project will be documented in this file.
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
+- `clone()` of a `Volume`, `RectilinearGrid`, `StructuredGrid` or `ExplicitStructuredGrid` shared the data
+  arrays with the original, so editing the clone's voxels or point data changed both.
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
 - Fix `pie_chart()` raising `IndexError` when given a single fraction.
 - Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.

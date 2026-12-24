@@ -376,8 +376,7 @@ class RectilinearGrid(PointAlgorithms, MeshVisual):
         """Return a clone copy of the RectilinearGrid. Alias of `copy()`."""
         if deep:
             newrg = vtki.vtkRectilinearGrid()
-            newrg.CopyStructure(self.dataset)
-            newrg.CopyAttributes(self.dataset)
+            newrg.DeepCopy(self.dataset)
             newvol = RectilinearGrid(newrg)
         else:
             newvol = RectilinearGrid(self.dataset)
