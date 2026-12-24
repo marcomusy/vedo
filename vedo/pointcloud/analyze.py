@@ -1061,27 +1061,14 @@ class PointAnalyzeMixin:
             It is also recommended that a N closest neighborhood is used.
 
         """
-        src = vtki.new("ProgrammableSource")
-        opts = self.coordinates
-        # zeros = np.zeros(3)
-
-        def _read_points():
-            output = src.GetPolyDataOutput()
-            points = vtki.vtkPoints()
-            for p in opts:
-                # print(p)
-                # if not np.array_equal(p, zeros):
-                points.InsertNextPoint(p)
-            output.SetPoints(points)
-
-        src.SetExecuteMethod(_read_points)
+        points = vtki.vtkPoints()
+        for p in self.coordinates:
+            points.InsertNextPoint(p)
 
         dens = vtki.new("DensifyPointCloudFilter")
-        dens.SetInputConnection(src.GetOutputPort())
-        # dens.SetInputData(self.dataset) # this does not work
         dens.InterpolateAttributeDataOn()
         dens.SetTargetDistance(target_distance)
-        dens.SetMaximumNumberOfIterations(niter)
+        dens.SetMaximumNumberOfIterations(1)
         if nmax:
             dens.SetMaximumNumberOfPoints(nmax)
 
@@ -1094,9 +1081,27 @@ class PointAnalyzeMixin:
         else:
             vedo.logger.error("set either radius or nclosest")
             raise RuntimeError()
-        dens.Update()
 
-        cld = vedo.Points(dens.GetOutput())
+        # vtkDensifyPointCloudFilter appends a spurious (0,0,0) point at the end
+        # of each iteration, and the next one would use it as a true point.
+        # So iterate here and drop that point every time.
+        for _ in range(niter):
+            pd = vtki.vtkPolyData()
+            pd.SetPoints(points)
+            dens.SetInputData(pd)
+            dens.Update()
+            new_points = dens.GetOutput().GetPoints()
+            n = new_points.GetNumberOfPoints()
+            if n == points.GetNumberOfPoints():
+                break  # converged, or nmax would be exceeded
+            points = vtki.vtkPoints()
+            points.DeepCopy(new_points)
+            if not any(points.GetPoint(n - 1)):
+                points.SetNumberOfPoints(n - 1)
+
+        poly = vtki.vtkPolyData()
+        poly.SetPoints(points)
+        cld = vedo.Points(poly)
         cld.copy_properties_from(self)
         cld.interpolate_data_from(self, n=nclosest, radius=radius)
         cld.name = "DensifiedCloud"
