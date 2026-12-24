@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from vedo.utils import (
+    closest,
     get_uv,
     line_line_distance,
     make3d,
@@ -182,3 +183,19 @@ def test_print_histogram_vertical_minbin(capsys):
 )
 def test_string_match(pattern, text, expected) -> None:
     assert string_match(pattern, text) is expected
+
+
+def test_closest_returns_distances_of_the_closest_points() -> None:
+    pytest.importorskip("scipy.spatial")
+    points = np.array([[0, 0, 0], [5, 0, 0], [1, 0, 0], [3, 0, 0]], dtype=float)
+    point = [0.2, 0, 0]
+
+    dists, pts = closest(point, points, n=2)
+    tree_dists, tree_pts = closest(point, points, n=2, use_tree=True)
+    assert np.allclose(dists, [[0.2, 0.8]])
+    assert np.allclose(dists, tree_dists)
+    assert np.allclose(pts, tree_pts)
+
+    dist, pt = closest(point, points)
+    assert np.isclose(dist, 0.2)
+    assert np.allclose(pt, [0, 0, 0])

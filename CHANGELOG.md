@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `utils.closest()` returning the distances to all the points instead of to the closest ones,
+  unless `use_tree` was set.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
