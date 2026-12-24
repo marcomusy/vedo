@@ -16,6 +16,8 @@ All notable changes to the project will be documented in this file.
   (or the input has a single element) instead of one value per input.
 - `transform_point()` and `move()` of a single point in `LinearTransform` and
   `NonLinearTransform` no longer round the result to single precision.
+- `Line.reverse()`, and so `Line.mirror()`, moved the points but not their point data, leaving
+  scalars and colors on the wrong points.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
