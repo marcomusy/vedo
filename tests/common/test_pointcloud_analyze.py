@@ -150,3 +150,26 @@ def test_lloyd_name_and_pipeline():
     result = cloud.smooth_lloyd_2d(iterations=1)
     assert result.name == "MeshSmoothLloyd2D"
     assert result.pipeline is not None
+
+
+# ── densify ───────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(
+    "kwargs", [{"nclosest": 6, "niter": 3}, {"radius": 0.2, "niter": 1}]
+)
+def test_densify_adds_no_points_outside_the_cloud(kwargs):
+    """New points bisect edges, so they must lie within the input bounds."""
+    pts = np.random.default_rng(1).random((200, 3)) + 5
+    cloud = vedo.Points(pts)
+    dense = cloud.densify(0.05, **kwargs)
+    out = dense.coordinates
+    assert len(out) > len(pts)
+    assert np.allclose(out[: len(pts)], pts)
+    assert np.all(out >= pts.min(axis=0) - 1e-5)
+    assert np.all(out <= pts.max(axis=0) + 1e-5)
+
+
+def test_densify_unchanged_when_nothing_to_add():
+    pts = np.random.default_rng(1).random((50, 3))
+    assert vedo.Points(pts).densify(10, niter=3).npoints == 50
+    assert vedo.Points(pts).densify(0.01, niter=3, nmax=51).npoints == 50
