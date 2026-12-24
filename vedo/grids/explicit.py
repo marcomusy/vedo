@@ -462,8 +462,7 @@ class ExplicitStructuredGrid(CommonAlgorithms, PointsVisual):
         """Return a clone copy of the StructuredGrid. Alias of `copy()`."""
         if deep:
             newrg = vtki.vtkExplicitStructuredGrid()
-            newrg.CopyStructure(self.dataset)
-            newrg.CopyAttributes(self.dataset)
+            newrg.DeepCopy(self.dataset)
             newvol = ExplicitStructuredGrid(newrg)
         else:
             newvol = ExplicitStructuredGrid(self.dataset)

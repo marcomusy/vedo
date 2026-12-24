@@ -93,3 +93,28 @@ def test_volume_alpha_list() -> None:
 def test_volume_alpha_scalar() -> None:
     vol = _make_vol()
     vol.alpha(0.5)  # should not raise
+
+
+# ── clone ─────────────────────────────────────────────────────────────────────
+
+def _explicit_grid() -> vedo.ExplicitStructuredGrid:
+    cube = np.array([
+        (0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+        (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1),
+    ])
+    return vedo.ExplicitStructuredGrid(cube, cells=np.arange(8)[None], dims=(2, 2, 2))
+
+
+@pytest.mark.parametrize("make", [
+    _make_vol,
+    lambda: vedo.RectilinearGrid([np.arange(3.0)] * 3),
+    lambda: vedo.StructuredGrid(np.meshgrid(*[np.arange(3.0)] * 3, indexing="ij")),
+    _explicit_grid,
+], ids=["volume", "rectilinear", "structured", "explicit"])
+def test_clone_does_not_share_data(make) -> None:
+    obj = make()
+    obj.pointdata["a"] = np.zeros(obj.dataset.GetNumberOfPoints())
+    clone = obj.clone()
+    clone.pointdata["a"][:] = 1
+    assert np.all(obj.pointdata["a"] == 0)
+    assert np.all(clone.pointdata["a"] == 1)
