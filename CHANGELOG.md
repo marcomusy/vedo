@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `utils.triangle_solver()` returning impossible triangles with a negative or zero side
+  when given two sides and the angle opposite to one of them.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
