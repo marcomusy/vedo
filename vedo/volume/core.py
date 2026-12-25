@@ -1193,7 +1193,7 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
                 mat.SetOperationToSubtract()
 
         elif op in ["*", "multiply", "times"]:
-            if K:
+            if K is not None:
                 mat.SetOperationToMultiplyByK()
             else:
                 mat.SetOperationToMultiply()
