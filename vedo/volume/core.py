@@ -1066,10 +1066,11 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
 
                 image = vtki.vtkImageData()
                 image.SetDimensions(dims)
+                # n points are separated by n - 1 intervals
                 spacing = (
-                    (b[1] - b[0]) / dims[0],
-                    (b[3] - b[2]) / dims[1],
-                    (b[5] - b[4]) / dims[2],
+                    (b[1] - b[0]) / max(dims[0] - 1, 1),
+                    (b[3] - b[2]) / max(dims[1] - 1, 1),
+                    (b[5] - b[4]) / max(dims[2] - 1, 1),
                 )
                 image.SetSpacing(spacing)
                 image.SetOrigin((b[0], b[2], b[4]))
