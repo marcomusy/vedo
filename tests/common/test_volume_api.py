@@ -83,6 +83,14 @@ def test_volume_color_matplotlib_lsc() -> None:
     vol.color(cm.hot)  # resampled path
 
 
+# ── Volume.operation with a constant ──────────────────────────────────────────
+
+def test_volume_multiply_by_zero() -> None:
+    vol = _make_vol()
+    vol.operation("*", 0)
+    assert np.array_equal(vol.tonumpy(), np.zeros((8, 8, 8)))
+
+
 # ── Volume.alpha ──────────────────────────────────────────────────────────────
 
 def test_volume_alpha_list() -> None:
