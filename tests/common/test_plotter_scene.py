@@ -106,6 +106,41 @@ def test_plotter_button_registers_actor_and_pick_callback() -> None:
 
 
 @pytest.mark.rendering
+@pytest.mark.parametrize("default_click", ["on", "off", "removed"])
+def test_button_is_pressed_only_once_per_click(default_click) -> None:
+    plt = Plotter(size=(400, 300), offscreen=True)
+    plt.interactor = vtki.vtkRenderWindowInteractor()
+    plt.interactor.SetRenderWindow(plt.window)
+    plt.interactor.Initialize()
+    if default_click != "off":
+        plt._default_click_id = plt.interactor.AddObserver(
+            "LeftButtonPressEvent", plt._default_mouseleftclick
+        )
+    if default_click == "removed":
+        plt.remove_callback("LeftButtonPress")
+    pressed, clicked = [], []
+
+    try:
+        button = plt.add_button(lambda *_: pressed.append(True), pos=(0.5, 0.5))
+        plt.add_hover_legend()
+        plt.add_callback("LeftButtonPress", clicked.append)
+        plt.renderer.ResetCamera()
+        plt.window.Render()
+        plt.interactor.SetEventInformation(200, 150)
+
+        plt.interactor.MouseMoveEvent()
+        assert plt.last_event.object is button
+        assert not pressed
+
+        plt.interactor.LeftButtonPressEvent()
+        plt.interactor.LeftButtonReleaseEvent()
+        assert clicked[0].object is button
+        assert len(pressed) == 1
+    finally:
+        plt.close()
+
+
+@pytest.mark.rendering
 def test_show_adds_global_axes_to_its_own_plotter() -> None:
     plt1 = Plotter(axes=1, offscreen=True)
     plt2 = Plotter(axes=1, offscreen=True)
