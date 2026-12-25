@@ -521,8 +521,12 @@ class Image(vedo.visual.ImageVisual):
         extractVOI.IncludeBoundaryOn()
 
         d = self.dataset.GetDimensions()
+        # the extent of a cropped or padded image does not start at 0
+        x0, y0, _ = self.dataset.GetExtent()[::2]
         if pixels:
-            extractVOI.SetVOI(left, d[0] - right - 1, bottom, d[1] - top - 1, 0, 0)
+            extractVOI.SetVOI(
+                x0 + left, x0 + d[0] - right - 1, y0 + bottom, y0 + d[1] - top - 1, 0, 0
+            )
         else:
             bx0, bx1, by0, by1 = 0, d[0] - 1, 0, d[1] - 1
             if left is not None:
@@ -533,7 +537,7 @@ class Image(vedo.visual.ImageVisual):
                 by0 = int((d[1] - 1) * bottom)
             if top is not None:
                 by1 = int((d[1] - 1) * (1 - top))
-            extractVOI.SetVOI(bx0, bx1, by0, by1, 0, 0)
+            extractVOI.SetVOI(x0 + bx0, x0 + bx1, y0 + by0, y0 + by1, 0, 0)
         extractVOI.Update()
 
         self._update(extractVOI.GetOutput())

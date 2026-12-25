@@ -221,7 +221,10 @@ class VolumeSlicingMixin:
             vedo.logger.error(f"Error in slab(): unknown axis {axis}")
             raise RuntimeError()
 
-        islab.SetSliceRange(slab_range)
+        # the extent of a cropped or padded volume does not start at 0
+        k = "xyz".index(axis)
+        start = self.dataset.GetExtent()[2 * k]
+        islab.SetSliceRange(start + slab_range[0], start + slab_range[1])
         islab.Update()
 
         msh = Mesh(islab.GetOutput()).lighting("off")
@@ -233,35 +236,11 @@ class VolumeSlicingMixin:
         msh.metadata["slab_operation"] = operation
 
         # compute bounds of slab
-        origin = list(self.origin())
-        spacing = list(self.spacing())
-        if axis == "x":
-            msh.metadata["slab_bounding_box"] = [
-                origin[0] + slab_range[0] * spacing[0],
-                origin[0] + slab_range[1] * spacing[0],
-                origin[1],
-                origin[1] + dims[1] * spacing[1],
-                origin[2],
-                origin[2] + dims[2] * spacing[2],
-            ]
-        elif axis == "y":
-            msh.metadata["slab_bounding_box"] = [
-                origin[0],
-                origin[0] + dims[0] * spacing[0],
-                origin[1] + slab_range[0] * spacing[1],
-                origin[1] + slab_range[1] * spacing[1],
-                origin[2],
-                origin[2] + dims[2] * spacing[2],
-            ]
-        elif axis == "z":
-            msh.metadata["slab_bounding_box"] = [
-                origin[0],
-                origin[0] + dims[0] * spacing[0],
-                origin[1],
-                origin[1] + dims[1] * spacing[1],
-                origin[2] + slab_range[0] * spacing[2],
-                origin[2] + slab_range[1] * spacing[2],
-            ]
+        bounds = list(self.bounds())
+        lower, step = bounds[2 * k], self.spacing()[k]
+        bounds[2 * k] = lower + slab_range[0] * step
+        bounds[2 * k + 1] = lower + slab_range[1] * step
+        msh.metadata["slab_bounding_box"] = bounds
 
         msh.pipeline = utils.OperationNode(
             f"slab{slab_range}",
