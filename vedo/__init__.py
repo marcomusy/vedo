@@ -72,16 +72,27 @@ notebook_plotter = None
 notebook_backend = None
 
 ## fonts
-_fonts_dir_candidates = [
-    os.path.join(installdir, "fonts"),
-    os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "fonts"),
-    os.path.join(os.getcwd(), "fonts"),
-]
-fonts_path = ""
-for _candidate in _fonts_dir_candidates:
-    if os.path.isdir(_candidate):
-        fonts_path = _candidate
-        break
+def _find_fonts_path():
+    """Locate the directory holding the bundled font files.
+
+    Search the packaged ``fonts/`` directory, the directory of the
+    executable (e.g. a compiled exe), and the current working directory.
+    When none of them has a ``fonts/`` subdir, fall back to ``'.'`` so
+    font files placed next to the executable or in the current
+    directory are still found (see issue #1234).
+    """
+    candidates = [
+        os.path.join(installdir, "fonts"),
+        os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "fonts"),
+        os.path.join(os.getcwd(), "fonts"),
+    ]
+    for candidate in candidates:
+        if os.path.isdir(candidate):
+            return candidate
+    return "."
+
+
+fonts_path = _find_fonts_path()
 
 if fonts_path:
     # Keep a unique, sorted list while supporting both source and packaged layouts.
