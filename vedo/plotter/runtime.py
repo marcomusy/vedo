@@ -503,6 +503,8 @@ class Plotter:
         self.clock = 0
         self.sliders = []
         self.buttons = []
+        self._ignore_button_picks = False
+        self._default_click_id = 0
         self.widgets = []
         self.cutter_widget = None
         self.hint_widget = None
@@ -736,7 +738,7 @@ class Plotter:
             if vedo.settings.enable_default_keyboard_callbacks:
                 self.interactor.AddObserver("KeyPressEvent", self._default_keypress)
             if vedo.settings.enable_default_mouse_callbacks:
-                self.interactor.AddObserver(
+                self._default_click_id = self.interactor.AddObserver(
                     "LeftButtonPressEvent", self._default_mouseleftclick
                 )
             return  ################
@@ -771,7 +773,7 @@ class Plotter:
         if vedo.settings.enable_default_keyboard_callbacks:
             self.interactor.AddObserver("KeyPressEvent", self._default_keypress)
         if vedo.settings.enable_default_mouse_callbacks:
-            self.interactor.AddObserver(
+            self._default_click_id = self.interactor.AddObserver(
                 "LeftButtonPressEvent", self._default_mouseleftclick
             )
 
@@ -1305,7 +1307,12 @@ class Plotter:
                 fnc, states, c, bc, pos, size, font, bold, italic, alpha, angle
             )
             self.renderer.AddActor(bu.actor)
-            bu.function_id = bu.actor.AddObserver("PickEvent", bu.function)
+
+            def _on_pick(actor, event_name):
+                if not self._ignore_button_picks:
+                    bu.function(actor, event_name)
+
+            bu.function_id = bu.actor.AddObserver("PickEvent", _on_pick)
             self.buttons.append(bu)
             return bu
         return None

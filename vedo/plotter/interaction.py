@@ -63,7 +63,16 @@ def fill_event(plotter, ename="", pos=(), enable_picking=True) -> Event:
         if not plotter.picker:
             plotter.picker = vtki.vtkPropPicker()
 
-        plotter.picker.PickProp(x, y, plotter.renderer)
+        # This pick also reaches the buttons. The default mouse click presses them,
+        # so here only a left click without that handler may do it.
+        plotter._ignore_button_picks = (
+            ename != "LeftButtonPressEvent"
+            or plotter.interactor.GetCommand(plotter._default_click_id) is not None
+        )
+        try:
+            plotter.picker.PickProp(x, y, plotter.renderer)
+        finally:
+            plotter._ignore_button_picks = False
         actor = plotter.picker.GetProp3D()
         # Note that GetProp3D already picks Assembly
 
