@@ -1557,7 +1557,7 @@ def triangle_solver(**input_dict):
         a = np.sqrt(b2 * b2 + h * h)
 
     elif a is not None and c is not None and bc is not None:
-        # double solution
+        # up to two solutions
         h = c * np.sin(bc)
         k = np.sqrt(a * a - h * h)
         omega = np.arcsin(k / a)
@@ -1566,17 +1566,17 @@ def triangle_solver(**input_dict):
         phi = np.pi / 2 - bc - omega
         ac = phi
         ab = np.pi - ac - bc
+        solutions = [{"a": a, "b": b, "c": c, "ab": ab, "bc": bc, "ac": ac}]
         if k:
             b2 = c * cosbc + k
             ac2 = phi + 2 * omega
             ab2 = np.pi - ac2 - bc
-            return [
-                {"a": a, "b": b, "c": c, "ab": ab, "bc": bc, "ac": ac},
-                {"a": a, "b": b2, "c": c, "ab": ab2, "bc": bc, "ac": ac2},
-            ]
+            solutions.append({"a": a, "b": b2, "c": c, "ab": ab2, "bc": bc, "ac": ac2})
+        # the third side must be positive (up to rounding) for a triangle to exist
+        return [s for s in solutions if s["b"] > 1e-10 * c]
 
     elif b is not None and c is not None and ac is not None:
-        # double solution
+        # up to two solutions
         h = c * np.sin(ac)
         k = np.sqrt(b * b - h * h)
         omega = np.arcsin(k / b)
@@ -1585,14 +1585,13 @@ def triangle_solver(**input_dict):
         phi = np.pi / 2 - ac - omega
         bc = phi
         ab = np.pi - bc - ac
+        solutions = [{"a": a, "b": b, "c": c, "ab": ab, "bc": bc, "ac": ac}]
         if k:
             a2 = c * cosac + k
             bc2 = phi + 2 * omega
             ab2 = np.pi - ac - bc2
-            return [
-                {"a": a, "b": b, "c": c, "ab": ab, "bc": bc, "ac": ac},
-                {"a": a2, "b": b, "c": c, "ab": ab2, "bc": bc2, "ac": ac},
-            ]
+            solutions.append({"a": a2, "b": b, "c": c, "ab": ab2, "bc": bc2, "ac": ac})
+        return [s for s in solutions if s["a"] > 1e-10 * c]
 
     else:
         vedo.logger.error(f"Case {input_dict} is not supported.")

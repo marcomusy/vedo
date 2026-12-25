@@ -113,6 +113,35 @@ def test_triangle_solver_side_b_and_two_angles() -> None:
     assert np.isclose(t["c"], 1.0)
 
 
+def test_triangle_solver_two_sides_and_opposite_angle() -> None:
+    # 3-4-5 right triangle: with a > c (or b > c) only one triangle exists
+    sols = triangle_solver(a=5, c=3, bc=np.pi / 2)
+    assert len(sols) == 1
+    assert np.isclose(sols[0]["b"], 4)
+    assert np.isclose(sols[0]["ac"], np.arctan2(4, 3))
+    assert np.isclose(sols[0]["ab"], np.arctan2(3, 4))
+
+    sols = triangle_solver(b=5, c=3, ac=np.pi / 2)
+    assert len(sols) == 1
+    assert np.isclose(sols[0]["a"], 4)
+    assert np.isclose(sols[0]["bc"], np.arctan2(4, 3))
+    assert np.isclose(sols[0]["ab"], np.arctan2(3, 4))
+
+    # equilateral: the other root has a zero side, up to rounding
+    assert len(triangle_solver(a=2, c=2, bc=np.pi / 3)) == 1
+    assert len(triangle_solver(b=2, c=2, ac=np.pi / 3)) == 1
+
+    # genuinely ambiguous: both triangles are kept
+    sols = triangle_solver(a=6, c=8, bc=np.pi / 6)
+    assert np.allclose([s["b"] for s in sols], 4 * np.sqrt(3) + np.array([-1, 1]) * np.sqrt(20))
+    sols = triangle_solver(b=6, c=8, ac=np.pi / 6)
+    assert np.allclose([s["a"] for s in sols], 4 * np.sqrt(3) + np.array([-1, 1]) * np.sqrt(20))
+
+    # an obtuse angle must face the longest side: no triangle exists
+    assert triangle_solver(a=2.5, c=3, bc=3 * np.pi / 4) == []
+    assert triangle_solver(b=2.5, c=3, ac=3 * np.pi / 4) == []
+
+
 def test_otsu_threshold_initializes_the_whole_ratio() -> None:
     # np.divide with where= but no out= leaves the empty-denominator bins uninitialized,
     # and their values can win the argmax; numpy warns about it.
