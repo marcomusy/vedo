@@ -40,6 +40,37 @@ def test_volume_shift_zero() -> None:
     assert np.allclose(vol.origin(), orig)
 
 
+# ── crop / slab when the extent does not start at 0 ───────────────────────────
+
+def test_volume_crop_after_crop_or_pad() -> None:
+    data = np.arange(10 * 10 * 10, dtype=np.float32).reshape(10, 10, 10)
+    vol = vedo.Volume(data).crop(left=0.3).crop(top=0.3)
+    assert np.array_equal(vol.tonumpy(), data[2:, :, :7])
+    vol = vedo.Volume(data).pad(2).crop(left=0.3)
+    assert np.array_equal(vol.tonumpy(), np.pad(data, 2)[3:])
+
+
+def test_image_crop_after_crop() -> None:
+    data = np.arange(10 * 8 * 3, dtype=np.uint8).reshape(10, 8, 3)
+    img = vedo.Image(data).crop(left=0.3).crop(right=0.3)
+    assert np.array_equal(img.tonumpy(), data[:, 2:6])
+    img = vedo.Image(data).crop(left=0.3).crop(1, 1, 1, 1, pixels=True)
+    assert np.array_equal(img.tonumpy(), data[1:-1, 3:-1])
+
+
+@pytest.mark.parametrize("axis", [0, 1, 2])
+def test_volume_slab_after_crop(axis) -> None:
+    data = np.arange(6 * 6 * 6, dtype=np.float32).reshape(6, 6, 6)
+    vol = vedo.Volume(data, spacing=(1, 2, 3)).crop(left=0.4, back=0.4, bottom=0.4)
+    slab = vol.slab([0, 1], axis="xyz"[axis], operation="mean")
+    expected = data[2:, 2:, 2:].take([0, 1], axis=axis).mean(axis=axis)
+    assert np.allclose(np.sort(slab.pointdata[0]), np.sort(expected.ravel()))
+
+    bounds = np.array(vol.bounds())
+    bounds[2 * axis + 1] = bounds[2 * axis] + (1, 2, 3)[axis]
+    assert np.allclose(slab.metadata["slab_bounding_box"], bounds)
+
+
 # ── Volume.pos / origin ───────────────────────────────────────────────────────
 
 def test_volume_pos_set_get() -> None:

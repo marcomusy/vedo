@@ -7,6 +7,9 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
+- Fix `Volume.slab()` after `crop()` or `pad()`: it combined the wrong slices or crashed.
+  `slab_bounding_box` now matches the bounds of the volume.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
