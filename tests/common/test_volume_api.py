@@ -54,6 +54,16 @@ def test_volume_pos_returns_self() -> None:
     assert result is vol
 
 
+# ── Volume.operation ──────────────────────────────────────────────────────────
+
+def test_volume_logic_operation_covers_both_inputs() -> None:
+    data = np.ones((5, 5, 5), dtype=np.uint8)
+    out = vedo.Volume(data).operation("or", vedo.Volume(data, origin=(10, 0, 0)))
+    assert np.allclose(out.bounds(), [0, 14, 0, 4, 0, 4])
+    values = out.tonumpy()
+    assert values[0, 0, 0] and values[-1, -1, -1]
+
+
 # ── Volume.color ──────────────────────────────────────────────────────────────
 
 def test_volume_color_single_string() -> None:
