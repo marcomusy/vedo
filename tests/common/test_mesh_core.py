@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import vtk
 
-from vedo import Assembly, Box, Cone, Cube, Mesh, Points, Sphere, Volume, merge, transformations, vtk_version
+from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Sphere, Volume, merge, transformations, vtk_version
 
 
 @pytest.mark.parametrize("p0,p1,expected_y", [
@@ -423,3 +423,12 @@ def test_project_on_plane_cartesian_intercept(plane, index) -> None:
     # without an intercept the mesh is flattened at its current position
     projected = sphere.clone().project_on_plane(plane)
     np.testing.assert_allclose(projected.coordinates[:, index], index + 1.0)
+
+
+def test_geodesic_on_quad_mesh() -> None:
+    grid = Grid(s=(2, 2), res=(2, 2))
+    path = grid.geodesic(0, grid.npoints - 1)
+    ids = path.pointdata["VertexIDs"]
+
+    assert (ids[0], ids[-1]) == (0, grid.npoints - 1)
+    np.testing.assert_allclose(path.coordinates, grid.coordinates[ids])

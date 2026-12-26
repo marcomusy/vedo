@@ -2636,8 +2636,14 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             start = pa.closest_point(start, return_point_id=True)
             end = pa.closest_point(end, return_point_id=True)
 
+        # vtkDijkstra only follows the edges of triangles, lines and polygons
+        # with 5 or more vertices: quads and strips must be triangulated
+        triangles = vtki.new("TriangleFilter")
+        triangles.SetInputData(self.dataset)
+        triangles.Update()
+
         dijkstra = vtki.new("DijkstraGraphGeodesicPath")
-        dijkstra.SetInputData(self.dataset)
+        dijkstra.SetInputData(triangles.GetOutput())
         dijkstra.SetStartVertex(end)  # inverted in vtk
         dijkstra.SetEndVertex(start)
         dijkstra.Update()
