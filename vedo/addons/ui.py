@@ -248,6 +248,9 @@ class LegendBox(vtki.vtkLegendBoxActor):
         Create a 2D legend box for the list of specified objects.
 
         Args:
+            entries (list):
+                objects to be listed, using their `legend()` text or their name.
+                A (label, color) pair adds an entry which has no object.
             nmax (int):
                 max number of legend entries
             c (color):
@@ -266,6 +269,9 @@ class LegendBox(vtki.vtkLegendBoxActor):
                 opacity of the box
             pos (str, list):
                 position of the box, can be either a string or a (x,y) screen position in range [0,1]
+            markers (str, list):
+                symbol shown beside the entries (e.g. "s", "o"), one for all or one per entry.
+                By default the shape of the object is shown, or a square for a (label, color) pair.
 
         Examples:
             - [legendbox.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/legendbox.py)
@@ -277,7 +283,14 @@ class LegendBox(vtki.vtkLegendBoxActor):
         super().__init__()
 
         self.name = "LegendBox"
-        self.entries = entries[:nmax]
+        pairs = [i for i, e in enumerate(entries[:nmax]) if isinstance(e, (tuple, list))]
+        entries = [
+            vedo.shapes.Marker("s", s=1).shift(0, 1, 0).c(e[1]).legend(e[0])
+            if i in pairs
+            else e
+            for i, e in enumerate(entries[:nmax])
+        ]
+        self.entries = entries
         self.properties = self.GetEntryTextProperty()
 
         n = 0
@@ -319,7 +332,7 @@ class LegendBox(vtki.vtkLegendBoxActor):
             e = entries[i]
             if c is None:
                 col = e.properties.GetColor()
-                if col == (1, 1, 1):
+                if col == (1, 1, 1) and i not in pairs:
                     col = (0.2, 0.2, 0.2)
             else:
                 col = get_color(c)
