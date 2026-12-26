@@ -19,6 +19,7 @@ All notable changes to the project will be documented in this file.
 - Fix `utils.closest()` returning the distances to all the points instead of to the closest ones,
   unless `use_tree` was set.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
+- Fix `reconstruct_surface()` returning an empty mesh for points lying in an x, y or z plane (issue #953).
 - Fix `densify()` adding a spurious point at the origin at each iteration, plus further points
   between the origin and the cloud when `niter` > 1 (issue #1114).
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any

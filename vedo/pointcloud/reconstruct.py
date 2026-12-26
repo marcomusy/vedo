@@ -237,15 +237,15 @@ class PointReconstructMixin:
         if len(bounds) == 6:
             sdf.SetBounds(bounds)
         else:
-            x0, x1, y0, y1, z0, z1 = self.bounds()
-            sdf.SetBounds(
-                x0 - (x1 - x0) * padding,
-                x1 + (x1 - x0) * padding,
-                y0 - (y1 - y0) * padding,
-                y1 + (y1 - y0) * padding,
-                z0 - (z1 - z0) * padding,
-                z1 + (z1 - z0) * padding,
-            )
+            b = np.array(self.bounds())
+            size = b[1::2] - b[::2]
+            pad = size * padding
+            # a flat cloud still needs some thickness to sample the distance on both sides
+            flat = size <= size.max() * 1e-6
+            pad[flat] = size.max() * (padding or 0.05)
+            b[::2] -= pad
+            b[1::2] += pad
+            sdf.SetBounds(b)
 
         bb = sdf.GetBounds()
         if bb[0] == bb[1]:

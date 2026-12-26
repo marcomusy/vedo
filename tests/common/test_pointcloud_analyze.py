@@ -173,3 +173,16 @@ def test_densify_unchanged_when_nothing_to_add():
     pts = np.random.default_rng(1).random((50, 3))
     assert vedo.Points(pts).densify(10, niter=3).npoints == 50
     assert vedo.Points(pts).densify(0.01, niter=3, nmax=51).npoints == 50
+
+
+# ── reconstruct_surface ───────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("axis", [0, 1, 2])
+def test_reconstruct_surface_of_flat_cloud(axis):
+    """A unit square gives back a plane that covers it, default padding included."""
+    x, y = np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 1, 30))
+    pts = np.insert(np.c_[x.ravel(), y.ravel()], axis, 2.0, axis=1)
+    surf = vedo.Points(pts).reconstruct_surface()
+    assert surf.ncells > 0
+    assert np.allclose(surf.vertices[np.unique(surf.cells), axis], 2, atol=0.01)
+    assert 1.0 <= surf.area() <= 1.25
