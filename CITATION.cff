@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use vedo in your research, please cite it using the metadata below."
+title: "vedo"
+type: software
+authors:
+  - given-names: "Marco"
+    family-names: "Musy"
+    email: "mmusy@elisava.net"
+abstract: "A python module for scientific visualization, analysis of 3D objects and point clouds."
+keywords:
+  - vtk
+  - numpy
+  - 3d
+  - visualization
+  - mesh
+  - volume
+  - point-cloud
+license: MIT
+version: "2026.6.3"
+doi: "10.5281/zenodo.7019968"
+repository-code: "https://github.com/marcomusy/vedo"
+url: "https://vedo.embl.es"

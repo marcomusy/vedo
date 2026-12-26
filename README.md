@@ -296,6 +296,9 @@ M. Musy  <em>et al.</em>,
 "<code>vedo</code>, a python module for scientific analysis and visualization of 3D objects and point clouds",
 Zenodo, 2021, <a href="https://doi.org/10.5281/zenodo.7019968">doi: 10.5281/zenodo.7019968</a>.
 
+A machine-readable citation file is also available: [`CITATION.cff`](CITATION.cff)
+(this is what powers GitHub's "Cite this repository" button).
+
 
 
 
