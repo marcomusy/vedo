@@ -65,6 +65,23 @@ def test_clear_only_removes_objects_from_the_requested_renderer(deep) -> None:
         assert shared.text() == "shared"
 
 
+@pytest.mark.rendering
+def test_animation_renders_the_objects_it_animates() -> None:
+    from vedo.applications import Animation
+
+    anim = Animation(video_filename=None, show_progressbar=False)
+    anim.window.SetOffScreenRendering(True)  # Animation() has no offscreen argument
+    anim.offscreen, anim.interactor = True, None
+    cube = Cube().alpha(0)
+    anim.fade_in(cube, t=0, duration=0.1)
+    anim.play()
+    shown = anim.renderer.HasViewProp(cube.actor)
+    anim.close()
+
+    assert shown
+    assert cube.alpha() == 1
+
+
 def test_offscreen_close_finalizes_window_once(monkeypatch) -> None:
     plt = Plotter(offscreen=True)
     finalize = plt.window.Finalize
