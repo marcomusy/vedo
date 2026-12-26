@@ -2365,7 +2365,10 @@ class Plotter:
                 sz = np.linalg.norm(sz)
                 self.camera.SetViewUp(viewup)
                 cpos = np.cross([0, 1, 0], viewup)
-                self.camera.SetPosition(cm - 2 * sz * cpos)
+                length = np.linalg.norm(cpos)
+                if length <= 1e-6 * np.linalg.norm(viewup):  # viewup along y
+                    cpos, length = np.array([0, 0, -1]), 1  # look from +z
+                self.camera.SetPosition(cm - 2 * sz * cpos / length)
 
         self.renderer.ResetCameraClippingRange()
 
