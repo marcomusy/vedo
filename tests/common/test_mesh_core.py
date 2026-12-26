@@ -174,6 +174,23 @@ def test_lazy_vertex_normals_for_point_mesh() -> None:
     assert np.isfinite(mesh.vertex_normals).all()
 
 
+def test_join_segments_uses_every_segment() -> None:
+    # an open line, its first segment is in the middle
+    half = Sphere(res=30).cut_with_plane(origin=(0, 0, 0.1), normal=(0, 0, 1))
+    cut = half.intersect_with_plane(origin=(0.01, 0, 0), normal=(1, 0, 0))
+    p = cut.coordinates[np.array(cut.lines)]
+    lines = cut.join_segments(closed=False)
+    assert len(lines) == 1
+    assert lines[0].npoints == cut.clone().clean().npoints
+    assert lines[0].length() == pytest.approx(np.linalg.norm(p[:, 1] - p[:, 0], axis=1).sum())
+
+    # two squares that meet in a corner
+    pts = [(0, 0), (1, 0), (1, 1), (0, 1), (2, 1), (2, 2), (1, 2)]
+    squares = Mesh([pts, [(0, 1, 2, 3), (2, 4, 5, 6)]])
+    lines = squares.boundaries().join_segments()
+    assert [line.length() for line in lines] == pytest.approx([4, 4])
+
+
 @pytest.mark.parametrize("position", [(0, 0, 0), (10, 20, 30)])
 @pytest.mark.parametrize("direction,index", [
     ("left", 0), ("right", 1), ("back", 2),

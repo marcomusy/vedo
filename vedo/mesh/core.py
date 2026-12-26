@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
+from collections import Counter
 from collections.abc import MutableSequence
 from typing import Any
 from typing_extensions import Self
@@ -510,6 +511,9 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         Join line segments into contiguous lines.
         Useful to call with `triangulate()` method.
 
+        Lines that branch, or loops that meet in a point, can be returned
+        as more than one line. Isolated single segments are skipped.
+
         Returns:
             list of `shapes.Lines`
 
@@ -525,7 +529,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         """
         tol0 = tol
         vlines = []
-        for _ipiece, outline in enumerate(self.split(must_share_edge=False)):
+        for outline in self.split(must_share_edge=False):
             outline.clean()
             pts = outline.coordinates
             if len(pts) < 3:
@@ -556,63 +560,64 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 rev[k1].append((i, line))
 
             consumed: set = set()
-            k = 0
-            joinedpts = [pts[k]]
 
-            for _ in range(len(lines)):
-                pk = pts[k]
-                cur_key = pt_keys[k]
+            # Start open lines from one of their ends, then go on with the closed loops.
+            # In this order every segment is used, also where loops meet in a point.
+            counts = Counter(pt_keys[k] for line in lines for k in (line[0], line[-1]))
+            starts = [k for line in lines for k in (line[0], line[-1]) if counts[pt_keys[k]] % 2]
+            starts += [line[0] for line in lines]
 
-                # Merge fwd and rev candidates for this key, deduplicate, then sort by
-                # original segment index.  This reproduces the original's linear-scan
-                # order: for each segment (lowest index first) try the forward direction
-                # first, then reverse — matching the original's exact traversal at
-                # T-junctions and near-duplicate junction points.
-                seen_cands: set = set()
-                candidates = []
-                for orig_i, line in fwd.get(cur_key, []) + rev.get(cur_key, []):
-                    if orig_i not in consumed and orig_i not in seen_cands:
-                        seen_cands.add(orig_i)
-                        candidates.append((orig_i, line))
-                candidates.sort(key=lambda x: x[0])
+            for k in starts:
+                joinedpts = [pts[k]]
 
-                found = False
-                for orig_i, line in candidates:
-                    if np.linalg.norm(pts[line[0]] - pk) < tol:
-                        consumed.add(orig_i)
-                        for m in range(1, len(line)):
-                            joinedpts.append(pts[line[m]])
-                        k = line[-1]
-                        found = True
+                for _ in range(len(lines)):
+                    pk = pts[k]
+                    cur_key = pt_keys[k]
+
+                    # Merge fwd and rev candidates for this key, deduplicate, then sort by
+                    # original segment index.  This reproduces the original's linear-scan
+                    # order: for each segment (lowest index first) try the forward direction
+                    # first, then reverse — matching the original's exact traversal at
+                    # T-junctions and near-duplicate junction points.
+                    seen_cands: set = set()
+                    candidates = []
+                    for orig_i, line in fwd.get(cur_key, []) + rev.get(cur_key, []):
+                        if orig_i not in consumed and orig_i not in seen_cands:
+                            seen_cands.add(orig_i)
+                            candidates.append((orig_i, line))
+                    candidates.sort(key=lambda x: x[0])
+
+                    found = False
+                    for orig_i, line in candidates:
+                        if np.linalg.norm(pts[line[0]] - pk) < tol:
+                            consumed.add(orig_i)
+                            for m in range(1, len(line)):
+                                joinedpts.append(pts[line[m]])
+                            k = line[-1]
+                            found = True
+                            break
+                        if np.linalg.norm(pts[line[-1]] - pk) < tol:
+                            consumed.add(orig_i)
+                            for m in reversed(range(0, len(line) - 1)):
+                                joinedpts.append(pts[line[m]])
+                            k = line[0]
+                            found = True
+                            break
+
+                    if not found:
                         break
-                    if np.linalg.norm(pts[line[-1]] - pk) < tol:
-                        consumed.add(orig_i)
-                        for m in reversed(range(0, len(line) - 1)):
-                            joinedpts.append(pts[line[m]])
-                        k = line[0]
-                        found = True
-                        break
 
-                if not found:
-                    remaining = len(lines) - len(consumed)
-                    if remaining > 0:
-                        vedo.logger.warning(
-                            f"join_segments: piece {_ipiece} has {remaining} "
-                            "unjoined segment(s) — possible gap or topology issue"
-                        )
-                    break
-
-            if len(joinedpts) > 1:
-                newline = vedo.shapes.Line(joinedpts, closed=closed)
-                newline.clean()
-                newline.actor.SetProperty(self.properties)
-                newline.properties = self.properties
-                newline.pipeline = OperationNode(
-                    "join_segments",
-                    parents=[self],
-                    comment=f"#pts {newline.dataset.GetNumberOfPoints()}",
-                )
-                vlines.append(newline)
+                if len(joinedpts) > 1 and np.ptp(joinedpts, axis=0).max() > tol:
+                    newline = vedo.shapes.Line(joinedpts, closed=closed)
+                    newline.clean()
+                    newline.actor.SetProperty(self.properties)
+                    newline.properties = self.properties
+                    newline.pipeline = OperationNode(
+                        "join_segments",
+                        parents=[self],
+                        comment=f"#pts {newline.dataset.GetNumberOfPoints()}",
+                    )
+                    vlines.append(newline)
 
         return vlines
 

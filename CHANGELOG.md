@@ -31,6 +31,8 @@ All notable changes to the project will be documented in this file.
   (or the input has a single element) instead of one value per input.
 - `transform_point()` and `move()` of a single point in `LinearTransform` and
   `NonLinearTransform` no longer round the result to single precision.
+- Fix `join_segments()` returning only a part of open lines, and of outlines that touch themselves
+  in a point (issue #1238).
 - `Line.reverse()`, and so `Line.mirror()`, moved the points but not their point data, leaving
   scalars and colors on the wrong points.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
