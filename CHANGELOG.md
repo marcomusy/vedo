@@ -7,6 +7,7 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
