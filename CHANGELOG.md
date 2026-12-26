@@ -24,6 +24,7 @@ All notable changes to the project will be documented in this file.
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
 - Fix `pie_chart()` raising `IndexError` when given a single fraction.
+- Fix `cut_with_line()` returning the mesh uncut, and do not modify the input list.
 - Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject

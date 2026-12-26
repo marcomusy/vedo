@@ -186,26 +186,19 @@ class PointCutMixin:
         Check out also:
             `cut_with_box()`, `cut_with_plane()`, `cut_with_sphere()`
         """
-        pplane = vtki.new("PolyPlane")
         if isinstance(points, vedo.pointcloud.Points):
-            points = points.coordinates.tolist()
-
+            points = points.coordinates
+        points = utils.make3d(points)
         if closed:
-            if isinstance(points, np.ndarray):
-                points = points.tolist()
-            points.append(points[0])
+            points = np.vstack([points, points[0]])
 
         vpoints = vtki.vtkPoints()
         for p in points:
-            if len(p) == 2:
-                p = [p[0], p[1], 0.0]
             vpoints.InsertNextPoint(p)
 
-        n = len(points)
         polyline = vtki.new("PolyLine")
-        polyline.GetPointIds().SetNumberOfIds(n)
-        for i in range(n):
-            polyline.GetPointIds().SetId(i, i)
+        polyline.Initialize(len(points), vpoints)
+        pplane = vtki.new("PolyPlane")
         pplane.SetPolyLine(polyline)
 
         clipper = vtki.new("ClipPolyData")
