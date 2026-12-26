@@ -270,6 +270,25 @@ def start_k3d(actors2show):
             kcmap += [i / lut_scale, r, g, b]
         return polydata, vtkscals, color_attribute, kcmap, (scals_min, scals_max)
 
+    def _direct_colors(polydata, mapper):
+        """Packed RGB integers if the scalars are drawn as colors, else None."""
+        if not mapper.GetScalarVisibility():
+            return None
+        vtkscals = polydata.GetPointData().GetScalars()
+        if vtkscals is None or mapper.GetScalarModeAsString() == "UseCellData":
+            c2p = vtki.new("CellDataToPointData")
+            c2p.SetInputData(polydata)
+            c2p.Update()
+            vtkscals = c2p.GetOutput().GetPointData().GetScalars()
+        if vtkscals is None or vtkscals.GetNumberOfComponents() not in (3, 4):
+            return None
+        mode = mapper.GetColorMode()  # 0: default, 1: map scalars, 2: direct
+        is_uchar = vtkscals.GetDataTypeAsString() == "unsigned char"
+        if not (mode == 2 or (mode == 0 and is_uchar)):
+            return None
+        cols = utils.vtk2numpy(vtkscals).astype(np.uint32)
+        return 65536 * cols[:, 0] + 256 * cols[:, 1] + cols[:, 2]
+
     already_has_axes = False
     actors2show2 = []
     for ia in actors2show:
@@ -433,41 +452,31 @@ def start_k3d(actors2show):
             if not vtkscals:
                 color_attribute = None
 
-            cols = []
-            if ia.mapper.GetColorMode() == 2:  # direct RGB colors
-                vcols = ia.dataset.GetPointData().GetScalars()
+            # not the cleaned copy: merging points would blend their colors
+            tri = ia.clone().triangulate()
+            cols = _direct_colors(tri.dataset, ia.mapper)
+            if cols is not None:
+                kobj = k3d.mesh(
+                    tri.coordinates,
+                    tri.cells,
+                    colors=cols,
+                    name=name,
+                    opacity=iap.GetOpacity(),
+                    side="double",
+                    wireframe=(iap.GetRepresentation() == 1),
+                )
 
-                if not vcols:
-                    iacloned = ia.clone()
-                    iacloned.map_cells_to_points()
-                    vcols = iacloned.dataset.GetPointData().GetScalars()
-
-                if vcols and vcols.GetNumberOfComponents() in (3, 4):
-                    # vedo.logger.info("found RGB direct colors in Mesh")
-                    cols = utils.vtk2numpy(vcols).astype(np.uint32)
-                    cols = 65536 * cols[:, 0] + 256 * cols[:, 1] + cols[:, 2]
-
-                    kobj = k3d.mesh(
-                        iacloned.coordinates,
-                        iacloned.cells,
-                        colors=cols,
-                        name=name,
-                        opacity=iap.GetOpacity(),
-                        side="double",
-                        wireframe=(iap.GetRepresentation() == 1),
-                    )
-
-                else:
-                    vedo.logger.warning("could not find RGB direct colors in Mesh")
-                    kobj = k3d.mesh(
-                        iacloned.coordinates,
-                        iacloned.cells,
-                        color=_rgb2int(iap.GetColor()),
-                        name=name,
-                        opacity=iap.GetOpacity(),
-                        side="double",
-                        wireframe=(iap.GetRepresentation() == 1),
-                    )
+            elif ia.mapper.GetColorMode() == 2 and ia.mapper.GetScalarVisibility():
+                vedo.logger.warning("could not find RGB direct colors in Mesh")
+                kobj = k3d.mesh(
+                    iacloned.coordinates,
+                    iacloned.cells,
+                    color=_rgb2int(iap.GetColor()),
+                    name=name,
+                    opacity=iap.GetOpacity(),
+                    side="double",
+                    wireframe=(iap.GetRepresentation() == 1),
+                )
 
             else:
                 kobj = k3d.vtk_poly_data(
@@ -490,7 +499,10 @@ def start_k3d(actors2show):
         elif isinstance(ia, Points):
             # print('Points', ia.name, ia.npoints)
             kcols = []
-            if kcmap is not None and vtkscals:
+            cols = _direct_colors(ia.dataset, ia.mapper)
+            if cols is not None:
+                kcols = cols
+            elif kcmap is not None and vtkscals:
                 scals = utils.vtk2numpy(vtkscals)
                 kcols = k3d.helpers.map_colors(
                     scals, kcmap, [scals_min, scals_max]
