@@ -164,3 +164,15 @@ def test_assembly_reorient_matches_mesh(rotation) -> None:
         obj.rotate_z(30).pos(1, 1, 1)
         obj.reorient([0, 0, 1], [1, 2, 3], rotation=rotation).pos(3, 2, 1)
     np.testing.assert_allclose(asse.bounds(), mesh.bounds(), atol=1e-5)
+
+
+@pytest.mark.parametrize("axis", ["x", "y", "z"])
+@pytest.mark.parametrize("origin", [(0, 0, 0), (1, 2, 3)])
+def test_assembly_rotation_around_a_point_matches_mesh(axis, origin) -> None:
+    mesh = Box(length=4, width=2, height=0.1)
+    asse = Assembly([mesh.clone()]).origin(origin)
+    for obj in (mesh, asse):
+        rotate = getattr(obj, f"rotate_{axis}")
+        rotate(40, around=(5, 1, -2))
+        rotate(np.pi / 6, rad=True, around=(0, 3, 1))
+    np.testing.assert_allclose(asse.bounds(), mesh.bounds(), atol=1e-5)

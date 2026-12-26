@@ -23,6 +23,8 @@ All notable changes to the project will be documented in this file.
   between the origin and the cloud when `niter` > 1 (issue #1114).
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
+- `rotate_x()`, `rotate_y()` and `rotate_z()` of `Assembly` and `Image` accept `rad` and `around`,
+  like those of the meshes (issue #707).
 - `Plotter.show()` added the global axes to the last created plotter instead of
   the one being shown, so an earlier plotter lost its axes (issue #1201).
 - Buttons were also pressed by the picks made for hover legends and mouse callbacks,
