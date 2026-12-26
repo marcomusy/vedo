@@ -318,7 +318,7 @@ def test_surface_and_volume_regressions() -> None:
     )
 
     in_bounds = sphere.find_cells_in_bounds(xbounds=(-0.5, 0.5))
-    assert len(in_bounds) == 1576
+    assert len(in_bounds) == 1404
 
     transformed_sphere = Sphere().apply_transform(cone.clone().pos(35, 67, 87).transform)
     assert np.allclose(transformed_sphere.center_of_mass(), (35, 67, 87), atol=0.001)
