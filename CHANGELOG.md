@@ -34,6 +34,8 @@ All notable changes to the project will be documented in this file.
 - `Line.reverse()`, and so `Line.mirror()`, moved the points but not their point data, leaving
   scalars and colors on the wrong points.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
+- `Torus()` is now a closed surface, without repeated points and overlapping triangles along the seam.
+  The faces of `Torus(quads=True)` point outwards (issue #710).
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
 - Fix viewport-specific clearing and finalize offscreen render windows on close.

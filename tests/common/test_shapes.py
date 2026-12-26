@@ -134,6 +134,33 @@ def test_torus() -> None:
     assert xb[1] > 3
 
 
+@pytest.mark.parametrize("quads", [False, True])
+@pytest.mark.parametrize("res", [16, (5, 7)])
+def test_torus_is_closed_and_oriented(res, quads) -> None:
+    t = Torus(r1=2, r2=0.5, res=res, quads=quads)
+    # each edge is run through once in each direction by its two faces
+    edges = [(f[i - 1], f[i]) for f in t.cells for i in range(len(f))]
+    assert len(edges) == len(set(edges))
+    assert set(edges) == {(j, i) for i, j in edges}
+    assert t.npoints - len(edges) // 2 + t.ncells == 0
+    assert len(np.unique(t.coordinates.round(5), axis=0)) == t.npoints
+
+    # faces point away from the circle in the middle of the tube
+    v = t.coordinates[np.array(t.cells)]
+    centers = v.mean(axis=1)
+    circle = centers * [1, 1, 0]
+    circle *= 2 / np.linalg.norm(circle, axis=1, keepdims=True)
+    normals = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+    assert ((centers - circle) * normals).sum(axis=1).min() > 0
+
+
+def test_torus_has_smooth_shading() -> None:
+    t = Torus(r1=2, r2=0.5)
+    from_axis = t.coordinates * [1, 1, 0]
+    circle = 2 * from_axis / np.linalg.norm(from_axis, axis=1, keepdims=True)
+    np.testing.assert_allclose(t.pointdata["Normals"], (t.coordinates - circle) / 0.5, atol=0.01)
+
+
 def test_ellipsoid_asphericity_error_fix() -> None:
     rng = np.random.default_rng(42)
     pts = rng.standard_normal((200, 3)) * [1, 2, 3]
