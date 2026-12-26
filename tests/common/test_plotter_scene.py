@@ -87,6 +87,32 @@ def test_offscreen_close_finalizes_window_once(monkeypatch) -> None:
 
 
 @pytest.mark.rendering
+@pytest.mark.parametrize("shape", [(1, 1), (2, 1)])
+@pytest.mark.parametrize("length", [1, 2, 4])
+def test_scale_indicator_label_is_the_length_of_its_line(shape, length) -> None:
+    plt = Plotter(shape=shape, size=(1000, 600), offscreen=True)
+    plt.interactor = vtki.vtkRenderWindowInteractor()
+    plt.interactor.SetRenderWindow(plt.window)
+    plt.interactor.Initialize()
+
+    try:
+        plt.camera.SetParallelProjection(True)
+        indicator = plt.add_scale_indicator(length=length)
+        plt.camera.SetParallelScale(5)
+        plt.window.Render()
+        # the line is length/10 of the renderer width, the camera sees
+        # 2 * parallel_scale units over the renderer height
+        width, height = plt.renderer.GetSize()
+        expected = length / 10 * width * (2 * 5 / height)
+
+        append = indicator.GetMapper().GetInputAlgorithm()
+        label = append.GetInputAlgorithm(0, 0).GetInputAlgorithm(0, 0)
+        assert float(label.GetText()) == pytest.approx(expected, rel=0.01)
+    finally:
+        plt.close()
+
+
+@pytest.mark.rendering
 def test_plotter_button_registers_actor_and_pick_callback() -> None:
     plt = Plotter(offscreen=True)
     plt.interactor = vtki.vtkRenderWindowInteractor()

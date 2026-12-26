@@ -1931,7 +1931,7 @@ class Plotter:
         pd.SetPoints(ppoints)
         pd.SetLines(lines)
 
-        wsx, wsy = self.window.GetSize()
+        rsx, rsy = self.renderer.GetSize()
         if not self.camera.GetParallelProjection():
             vedo.logger.warning(
                 "add_scale_indicator called with use_parallel_projection OFF. Skip."
@@ -1943,7 +1943,7 @@ class Plotter:
         tf = vtki.new("TransformFilter")
         tf.SetInputConnection(rlabel.GetOutputPort())
         t = vtki.vtkTransform()
-        t.Scale(s * wsy / wsx, s, 1)
+        t.Scale(s * rsy / rsx, s, 1)
         tf.SetTransform(t)
 
         app = vtki.new("AppendPolyData")
@@ -1953,7 +1953,7 @@ class Plotter:
         mapper = vtki.new("PolyDataMapper2D")
         mapper.SetInputConnection(app.GetOutputPort())
         cs = vtki.vtkCoordinate()
-        cs.SetCoordinateSystem(1)
+        cs.SetCoordinateSystem(3)
         mapper.SetTransformCoordinate(cs)
 
         fractor = vedo.visual.Actor2D()
@@ -1966,20 +1966,20 @@ class Plotter:
         fractor.GetProperty().SetLineWidth(lw)
         fractor.GetProperty().SetDisplayLocationToForeground()
 
-        def sifunc(iren, ev):
-            wsx, wsy = self.window.GetSize()
-            ps = self.camera.GetParallelScale()
-            newtxt = utils.precision(ps / wsy * wsx * length * dd, 3)
+        def sifunc(ren, ev):
+            rsx, rsy = ren.GetSize()
+            # the parallel scale is half of the height of the renderer
+            ps = ren.GetActiveCamera().GetParallelScale()
+            newtxt = utils.precision(2 * ps / rsy * rsx * dd, 3)
             if units:
                 newtxt += " " + units
             if rlabel.GetText() != newtxt:
                 rlabel.SetText(newtxt)
 
         self.renderer.AddActor(fractor)
-        self.interactor.AddObserver("MouseWheelBackwardEvent", sifunc)
-        self.interactor.AddObserver("MouseWheelForwardEvent", sifunc)
-        self.interactor.AddObserver("InteractionEvent", sifunc)
-        sifunc(0, 0)
+        # update the label before each render
+        self.renderer.AddObserver("StartEvent", sifunc)
+        sifunc(self.renderer, "")
         return fractor
 
     def _scan_input_return_acts(self, objs) -> Any:
