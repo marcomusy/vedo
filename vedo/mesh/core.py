@@ -1324,11 +1324,20 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         """
         Adjust mesh point positions using the so-called "Windowed Sinc" method.
 
+        This is a low-pass filter applied to the positions of the vertices:
+        fine details such as noise or the staircase steps of an isosurface are
+        attenuated, while the large-scale shape is mostly preserved.
+        See [vtkWindowedSincPolyDataFilter](https://vtk.org/doc/nightly/html/classvtkWindowedSincPolyDataFilter.html).
+
         Args:
             niter (int):
                 number of iterations.
+                It is the degree of the polynomial that approximates the filter,
+                10 to 20 is usually enough.
             pass_band (float):
-                set the pass_band value for the windowed sinc filter.
+                cut-off frequency of the low-pass filter, a number between 0 and 2.
+                Lower values give stronger smoothing,
+                a value of 2 leaves the mesh practically unchanged.
             edge_angle (float):
                 edge angle to control smoothing along edges (either interior or boundary).
             feature_angle (float):
