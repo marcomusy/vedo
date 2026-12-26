@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from itertools import product
 
 import vedo
 
@@ -168,11 +169,42 @@ def _load_font(font) -> dict:
     return font_meshes
 
 
+def _close_cracks(points, faces) -> list:
+    """
+    Some font glyphs have zero-width slits: two collinear boundary edges
+    leave a vertex in the same direction, so extrusion is not watertight.
+    Split the triangle on the longer edge at the end of the shorter one.
+    """
+    xy = points[:, :2]
+    faces = [list(map(int, f)) for f in faces]
+    while True:  # closing one slit can uncover another
+        edges = {(f[i], f[i - 2]): n for n, f in enumerate(faces) for i in range(3)}
+        boundary = [(a, b) for a, b in edges if (b, a) not in edges]
+        for (a, v), (w, b) in product(boundary, boundary):
+            if w != v:
+                continue
+            va, vb = xy[a] - xy[v], xy[b] - xy[v]
+            if va[0] * vb[1] != va[1] * vb[0] or va @ vb <= 0:
+                continue
+            if va @ va > vb @ vb:  # split edge a->v at b
+                i, j, m = a, v, b
+            else:  # split edge v->b at a
+                i, j, m = v, b, a
+            n = edges[i, j]
+            x = next(k for k in faces[n] if k not in (i, j))
+            faces[n] = [i, m, x]
+            faces.append([m, j, x])
+            break
+        else:
+            return faces
+
+
 @lru_cache(None)
 def _get_font_letter(font, letter):
     font_meshes = _load_font(font)
     try:
         pts, faces = font_meshes[letter]
-        return utils.buildPolyData(pts.astype(float), faces)
+        pts = pts.astype(float)
+        return utils.buildPolyData(pts, _close_cracks(pts, faces))
     except KeyError:
         return None

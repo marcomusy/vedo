@@ -80,6 +80,12 @@ def test_bundled_font_is_pickle_free_and_preserves_geometry(name, monkeypatch):
     assert calls
 
 
+@pytest.mark.parametrize("font, char", [("Calco", "b"), ("Quikhand", "i")])
+def test_extruded_glyph_with_a_slit_is_closed(font, char):
+    mesh = vedo.Text3D(char, font=font).extrude(0.2).triangulate().clean()
+    assert mesh.is_closed()
+
+
 def test_safe_custom_font_roundtrip_preserves_nul_and_non_bmp(tmp_path, simple_font):
     simple_font["\0"] = simple_font["A"]
     simple_font["😀"] = simple_font["A"]
