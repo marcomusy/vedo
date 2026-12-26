@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
+import os
 from typing_extensions import Self
 from warnings import warn
 import numpy as np
@@ -112,7 +113,7 @@ class LinearTransform:
             S.DeepCopy(T.T)
             T = S
 
-        elif isinstance(T, str):
+        elif isinstance(T, (str, os.PathLike)):
             import json
 
             self.filename = str(T)
@@ -1012,7 +1013,7 @@ class NonLinearTransform:
             S.DeepCopy(T.T)
             T = S
 
-        elif isinstance(T, str):
+        elif isinstance(T, (str, os.PathLike)):
             import json
 
             filename = str(T)

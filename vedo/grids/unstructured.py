@@ -269,7 +269,8 @@ class UnstructuredGrid(PointAlgorithms, MeshVisual):
         elif "UnstructuredGrid" in inputtype:
             self.dataset = inputobj
 
-        elif isinstance(inputobj, str):
+        elif isinstance(inputobj, (str, os.PathLike)):
+            inputobj = os.fspath(inputobj)
             if "https://" in inputobj:
                 inputobj = download(inputobj, verbose=False)
             self.filename = inputobj

@@ -41,6 +41,8 @@ All notable changes to the project will be documented in this file.
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
 - `clone()` of a `Volume`, `RectilinearGrid`, `StructuredGrid` or `ExplicitStructuredGrid` shared the data
   arrays with the original, so editing the clone's voxels or point data changed both.
+- `TetMesh`, `UnstructuredGrid`, `StructuredGrid`, `RectilinearGrid`, `Assembly`, `LinearTransform`,
+  `NonLinearTransform` and `texture()` accept `pathlib.Path` file names (issue #1169).
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
 - Fix `pie_chart()` raising `IndexError` when given a single fraction.
 - Fix `cut_with_line()` returning the mesh uncut, and do not modify the input list.
