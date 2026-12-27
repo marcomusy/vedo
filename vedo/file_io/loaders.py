@@ -735,24 +735,40 @@ def loadPCD(filename: str | os.PathLike) -> Points:
     Returns an `Points` object.
     """
     filename = str(filename)
-    with open(filename, "r", encoding="UTF-8") as f:
-        lines = f.readlines()
-
-    start = False
-    pts = []
-    N, expN = 0, 0
-    for text in lines:
-        if start:
-            if N >= expN:
+    header = {}
+    with open(filename, "rb") as f:
+        for line in f:
+            key, *values = line.decode("UTF-8").split("#")[0].split() or [""]
+            header[key] = values
+            if key == "DATA":
                 break
-            l = text.split()
-            pts.append([float(l[0]), float(l[1]), float(l[2])])
-            N += 1
-        if not start and "POINTS" in text:
-            expN = int(text.split()[1])
-        if not start and "DATA ascii" in text:
-            start = True
-    if expN != N:
+        body = f.read()
+
+    expN = int(header["POINTS"][0])
+    encoding = header["DATA"][0]
+    fields = header.get("FIELDS", ["x", "y", "z"])
+    counts = [int(c) for c in header.get("COUNT", ["1"] * len(fields))]
+
+    if encoding == "ascii":
+        rows = [text.split() for text in body.decode("UTF-8").splitlines()[:expN]]
+        columns = [sum(counts[: fields.index(axis)]) for axis in "xyz"]
+        pts = [[float(row[c]) for c in columns] for row in rows if row]
+    elif encoding == "binary":
+        # field names can be repeated (padding is called "_"), use their position
+        dtype = np.dtype(
+            [
+                (str(i), f"<{kind.lower()}{size}", (count,))
+                for i, (kind, size, count) in enumerate(
+                    zip(header["TYPE"], header["SIZE"], counts)
+                )
+            ]
+        )
+        data = np.frombuffer(body, dtype, count=min(expN, len(body) // dtype.itemsize))
+        pts = np.column_stack([data[str(fields.index(axis))][:, 0] for axis in "xyz"])
+    else:
+        raise ValueError(f"PCD files with {encoding} data are not supported: {filename}")
+
+    if expN != len(pts):
         vedo.logger.warning(f"Mismatch in PCD file {expN} != {len(pts)}")
     poly = utils.buildPolyData(pts)
     return Points(poly).point_size(4)

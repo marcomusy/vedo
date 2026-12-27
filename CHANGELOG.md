@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
+  The coordinates are now found by field name instead of always reading the first three columns.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.
