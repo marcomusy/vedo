@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import vtk
 
-from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Sphere, Volume, merge, transformations, vtk_version
+from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Pyramid, Sphere, Volume, merge, transformations, vtk_version
 
 
 @pytest.mark.parametrize("p0,p1,expected_y", [
@@ -432,3 +432,34 @@ def test_geodesic_on_quad_mesh() -> None:
 
     assert (ids[0], ids[-1]) == (0, grid.npoints - 1)
     np.testing.assert_allclose(path.coordinates, grid.coordinates[ids])
+
+
+@pytest.mark.parametrize("method", [0, 1])
+def test_boolean_does_not_mutate_input_normals(method: int) -> None:
+    # Part of #1174: boolean() must not add normals to input meshes in place,
+    # which causes VTK to switch meshes without prior point normals from flat
+    # to smooth Phong shading.
+    a = Pyramid(pos=(0, 0, 0)).triangulate()
+    b = Pyramid(pos=(0.3, 0.3, 0.2)).triangulate()
+    a_interp = a.properties.GetInterpolation()
+    b_interp = b.properties.GetInterpolation()
+    a_mtime = a.dataset.GetMTime()
+    b_mtime = b.dataset.GetMTime()
+
+    assert a.dataset.GetPointData().GetNormals() is None
+    assert a.dataset.GetCellData().GetNormals() is None
+    assert b.dataset.GetPointData().GetNormals() is None
+    assert b.dataset.GetCellData().GetNormals() is None
+
+    result = a.boolean("plus", b, method=method)
+
+    assert result.npoints > 0
+    assert result.ncells > 0
+    assert a.dataset.GetPointData().GetNormals() is None
+    assert a.dataset.GetCellData().GetNormals() is None
+    assert b.dataset.GetPointData().GetNormals() is None
+    assert b.dataset.GetCellData().GetNormals() is None
+    assert a.properties.GetInterpolation() == a_interp
+    assert b.properties.GetInterpolation() == b_interp
+    assert a.dataset.GetMTime() == a_mtime
+    assert b.dataset.GetMTime() == b_mtime
