@@ -96,7 +96,8 @@ class RectilinearGrid(PointAlgorithms, MeshVisual):
         elif isinstance(inputobj, RectilinearGrid):
             self.dataset = inputobj.dataset
 
-        elif isinstance(inputobj, str):
+        elif isinstance(inputobj, (str, os.PathLike)):
+            inputobj = os.fspath(inputobj)
             if "https://" in inputobj:
                 inputobj = download(inputobj, verbose=False)
             if inputobj.endswith(".vtr"):

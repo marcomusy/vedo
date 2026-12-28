@@ -84,7 +84,8 @@ class TetMesh(UnstructuredGrid):
             r2t.Update()
             self.dataset = r2t.GetOutput()
 
-        elif isinstance(inputobj, str):
+        elif isinstance(inputobj, (str, os.PathLike)):
+            inputobj = os.fspath(inputobj)
             if "https://" in inputobj:
                 inputobj = download(inputobj, verbose=False)
             if inputobj.endswith(".vtu"):

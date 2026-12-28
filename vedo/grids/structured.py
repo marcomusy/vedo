@@ -107,7 +107,8 @@ class StructuredGrid(PointAlgorithms, MeshVisual):
         elif isinstance(inputobj, StructuredGrid):
             self.dataset = inputobj.dataset
 
-        elif isinstance(inputobj, str):
+        elif isinstance(inputobj, (str, os.PathLike)):
+            inputobj = os.fspath(inputobj)
             if "https://" in inputobj:
                 inputobj = download(inputobj, verbose=False)
             if inputobj.endswith(".vts"):

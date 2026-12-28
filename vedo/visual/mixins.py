@@ -928,7 +928,8 @@ class MeshVisualTextureMixin:
             tu = vtki.vtkTexture()
             out_img = vedo.grids.image._get_img(tname)
 
-        elif isinstance(tname, str):
+        elif isinstance(tname, (str, os.PathLike)):
+            tname = os.fspath(tname)
             tu = vtki.vtkTexture()
 
             if "https://" in tname:
