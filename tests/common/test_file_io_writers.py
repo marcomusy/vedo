@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 import vedo
 import vedo.vtkclasses as vtki
@@ -28,3 +29,21 @@ def test_box_texture_coordinates_are_float() -> None:
     tcoords = vedo.Cube().dataset.GetPointData().GetTCoords()
 
     assert tcoords.GetDataType() == vtki.VTK_FLOAT
+
+
+@pytest.mark.parametrize("extension", ["obj", "off"])
+def test_write_triangle_strip_and_polygon(tmp_path, extension) -> None:
+    vertices = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [2, 1]]
+    lines = [[0, 1], [1, 4]]
+    mesh = vedo.Mesh([vertices, [[1, 4, 5, 3]], lines, [[0, 1, 2, 3]]])
+    output = tmp_path / f"strip.{extension}"
+    vedo.write(mesh, output)
+
+    restored = vedo.load(output)
+    assert restored.cells == [[1, 4, 5, 3], [0, 1, 2], [2, 1, 3]]
+    if extension == "obj":
+        assert restored.lines == lines
+    else:
+        assert output.read_text().splitlines()[1] == "6 3 0"
+    assert mesh.dataset.GetNumberOfStrips() == 1
+    assert mesh.cells == [[1, 4, 5, 3]]

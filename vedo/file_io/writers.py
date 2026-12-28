@@ -13,6 +13,7 @@ import vedo
 import vedo.vtkclasses as vtki
 from vedo import utils
 from vedo.assembly import Assembly
+from vedo.core.data import _get_data_legacy_format
 from vedo.mesh import Mesh
 
 from .loaders import load
@@ -40,6 +41,21 @@ def _ply_input_with_float_tcoords(obj: Any) -> Any:
         float_tcoords.SetName(tcoords.GetName())
     converted.GetPointData().SetTCoords(float_tcoords)
     return converted
+
+
+def _polygon_faces(objct: Any) -> list:
+    """Expand triangle strips for OBJ and OFF without splitting other polygons."""
+    faces = objct.cells
+    if isinstance(objct, Mesh) and objct.dataset.GetNumberOfStrips():
+        strips = vtki.vtkPolyData()
+        strips.SetPoints(objct.dataset.GetPoints())
+        strips.SetStrips(objct.dataset.GetStrips())
+        triangles = vtki.new("TriangleFilter")
+        triangles.SetInputData(strips)
+        triangles.Update()
+        connectivity = _get_data_legacy_format(triangles.GetOutput().GetPolys())
+        faces.extend(objct._parse_vtk_flat_connectivity(connectivity))
+    return faces
 
 
 def _gltf_polydata(data, matrix=None):
@@ -131,7 +147,8 @@ def write(objct: Any, fileoutput: str | os.PathLike, binary=True) -> Any:
 
     Supported extensions are:
 
-    - `vtk, vti, ply, obj, stl, byu, vtp, vts, mhd, xyz, tif, png, bmp`
+    - `vtk, vti, ply, stl, byu, vtp, vts, mhd, xyz, tif, png, bmp`
+    - `obj, off` expand triangle strips into faces and preserve other polygons.
     - `gltf, glb` for meshes, point clouds and polygonal multiblock datasets.
       The extension selects JSON or binary glTF output. GLB writing requires
       a VTK version with binary glTF writer support.
@@ -252,7 +269,7 @@ def _write(objct, fileoutput, binary=True, *, strict):
                     outF.write("vt " + str(vt[0]) + " " + str(vt[1]) + " 0.0\n")
 
             if isinstance(objct, Mesh):
-                for i, f in enumerate(objct.cells):
+                for f in _polygon_faces(objct):
                     fs = ""
                     for fi in f:
                         if ptxt:
@@ -269,13 +286,13 @@ def _write(objct, fileoutput, binary=True, *, strict):
         return objct
 
     elif fr.endswith(".off"):
+        faces = _polygon_faces(objct)
         with open(fileoutput, "w", encoding="UTF-8") as outF:
             outF.write("OFF\n")
-            outF.write(str(objct.npoints) + " " + str(objct.ncells) + " 0\n\n")
+            outF.write(f"{objct.npoints} {len(faces)} 0\n\n")
             for p in objct.vertices:
                 outF.write(" ".join([str(i) for i in p]) + "\n")
-            for c in objct.cells:
-                outF.write(str(len(c)) + " " + " ".join([str(i) for i in c]) + "\n")
+            outF.writelines(f"{len(c)} {' '.join(map(str, c))}\n" for c in faces)
         return objct
 
     else:
