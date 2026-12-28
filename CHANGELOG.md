@@ -60,6 +60,7 @@ All notable changes to the project will be documented in this file.
 - `cut_with_point_loop()` left its helper array `Selection` as the active point scalars,
   so the mesh was drawn with the wrong colors (issue #890).
 - Fix `cut_with_line()` returning the mesh uncut, and do not modify the input list.
+- The pivot of `follow_camera()` now moves with the object (issue #1037).
 - Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject

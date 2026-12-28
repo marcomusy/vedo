@@ -274,6 +274,16 @@ def test_text3d() -> None:
     assert tx.txt == "Hello"
 
 
+def test_follow_camera_pivot_moves_with_the_object() -> None:
+    tx = Text3D("Hello", pos=(1, 2, 3), justify="centered").follow_camera()
+    tx.shift(10, 0, 0)
+    assert np.allclose(tx.actor.GetOrigin(), [11, 2, 3])
+
+    # an explicit origin, as set by flagpole(), follows the transformation too
+    fp = Sphere().flagpole("North", point=(0, 0, 1)).scale(0.5, origin=False)
+    assert np.allclose(fp.actor.GetOrigin(), [0, 0, 0.5])
+
+
 def test_text3d_missing_default_font_falls_back_to_local(monkeypatch) -> None:
     text_utils._load_font.cache_clear()
 
