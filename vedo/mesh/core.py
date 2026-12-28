@@ -1898,6 +1898,9 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         msh.name = "IsoLines"
         return msh
 
+    def _extrusion_input(self):
+        return self.dataset
+
     def extrude(
         self, zshift=1.0, direction=(), rotation=0.0, dr=0.0, cap=True, res=1
     ) -> Self:
@@ -1945,7 +1948,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             ![](https://vedo.embl.es/images/basic/extrude.png)
         """
         rf = vtki.new("RotationalExtrusionFilter")
-        rf.SetInputData(self.dataset)  # must not be transformed
+        rf.SetInputData(self._extrusion_input())  # must not be transformed
         rf.SetResolution(res)
         rf.SetCapping(cap)
         rf.SetAngle(rotation)
@@ -1999,7 +2002,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             - [extrude2.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/extrude2.py)
         """
         lf = vtki.new("LinearExtrusionFilter")
-        lf.SetInputData(self.dataset)  # must not be transformed
+        lf.SetInputData(self._extrusion_input())  # must not be transformed
         lf.SetCapping(cap)
         lf.SetScaleFactor(shift)
 
@@ -2101,7 +2104,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             raise ValueError("direction must have 3 components")
 
         trimmer = vtki.new("TrimmedExtrusionFilter")
-        trimmer.SetInputData(self.dataset)
+        trimmer.SetInputData(self._extrusion_input())
         trimmer.SetCapping(cap)
         trimmer.SetExtrusionDirection(direction)
         trimmer.SetTrimSurfaceData(surface.dataset)
