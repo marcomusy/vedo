@@ -10,6 +10,8 @@ All notable changes to the project will be documented in this file.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.
+- Fix `closest_point()` returning the origin after `find_cells_along_line()`, `find_cells_along_plane()`
+  finding nothing, and `find_cells_in_bounds()` finding too many cells after `closest_point()`.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
 - `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,

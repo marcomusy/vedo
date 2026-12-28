@@ -91,6 +91,25 @@ def test_find_cells(dataset_bundle) -> None:
     assert isinstance(rg.find_cells_in_bounds(bounds), np.ndarray)
 
 
+def test_find_cells_along_plane() -> None:
+    vol = Volume(np.zeros((4, 4, 4)))  # 3 layers of 9 cells
+    ids = vol.find_cells_along_plane([0, 0, 1.5], [0, 0, 1])
+    assert sorted(ids) == list(range(9, 18))
+
+
+def test_find_cells_and_closest_point_do_not_affect_each_other() -> None:
+    queries = [
+        lambda s: s.closest_point([0.3, 0.4, 1.5]),
+        lambda s: s.find_cells_in_bounds([0, 1, 0, 1, 0, 1]),
+        lambda s: s.find_cells_along_line([0.1, 0.2, -2], [0.1, 0.2, 2]),
+        lambda s: s.find_cells_along_plane([0, 0, 0.1], [0, 0, 1]),
+    ]
+    alone = [np.sort(query(Sphere(res=12))) for query in queries]
+    sphere = Sphere(res=12)
+    for i in [0, 1, 0, 2, 1, 3, 1, 0]:
+        np.testing.assert_allclose(np.sort(queries[i](sphere)), alone[i])
+
+
 def test_integrate_and_interpolate(dataset_bundle) -> None:
     vol = dataset_bundle["vol"]
     tm = dataset_bundle["tm"]
