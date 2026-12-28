@@ -66,6 +66,7 @@ All notable changes to the project will be documented in this file.
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
+- `LegendBox` accepts `(label, color)` pairs as entries (issue #829).
 - Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
 - Fix `fit_line()`, `fit_circle()`, `fit_plane()` and `fit_sphere()` returning wrong results for point
   clouds far from the origin, by computing in double precision (`fit_sphere()` also centers the data).
