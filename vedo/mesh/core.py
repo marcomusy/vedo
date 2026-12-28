@@ -2279,8 +2279,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         else:
             raise ValueError(f"Unknown method={method}")
 
-        poly1 = self.compute_normals().dataset
-        poly2 = mesh2.compute_normals().dataset
+        poly1 = self.clone().compute_normals().dataset
+        poly2 = mesh2.clone().compute_normals().dataset
 
         if operation.lower() in ("plus", "+"):
             bf.SetOperationToUnion()
