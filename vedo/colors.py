@@ -1020,6 +1020,18 @@ def build_palette(color1, color2, n, hsv=True) -> np.ndarray:
     return np.array(cols)
 
 
+def _lut_range(vmin, vmax, logscale=False):
+    """Check bounds before VTK can silently substitute a different range."""
+    lo, hi = float(vmin), float(vmax)
+    if not np.isfinite([lo, hi, hi - lo]).all():
+        raise ValueError("vmin, vmax and their difference must be finite")
+    if lo > hi:
+        raise ValueError("vmin must be less than or equal to vmax")
+    if logscale and lo < 0 < hi:
+        raise ValueError("A logarithmic color range cannot cross zero")
+    return lo, hi
+
+
 def build_lut(
     colorlist,
     vmin=None,
@@ -1039,7 +1051,7 @@ def build_lut(
 
     Args:
         colorlist (list):
-            a list in the form `[(scalar1, [r,g,b]), (scalar2, 'blue'), ...]`.
+            a list in the form `[(scalar1, [r,g,b]), (scalar2, 'blue', alpha), ...]`.
         vmin (float):
             specify minimum value of scalar range
         vmax (float):
@@ -1057,43 +1069,58 @@ def build_lut(
         nan_alpha (float):
             alpha for invalid (nan) scalars
         interpolate (bool):
-            interpolate or not intermediate scalars
+            Interpolate RGB and opacity between positions. Otherwise each position
+            is an inclusive upper limit, rounded to the end of its VTK bin.
+            The last color extends to vmax. If limits still share a bin at
+            65536 entries, raise ValueError.
 
     Examples:
         - [mesh_lut.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/mesh_lut.py)
 
             ![](https://vedo.embl.es/images/basic/mesh_lut.png)
     """
-    ctf = vtki.new("ColorTransferFunction")
-    ctf.SetColorSpaceToRGB()
-    ctf.SetScaleToLinear()
+    # Keep opacity and RGB together. The last entry at a repeated position wins.
+    controls = {}
+    for x, color, *extra in colorlist:
+        x = float(x)
+        if not np.isfinite(x):
+            raise ValueError("Color positions must be finite")
+        controls[x] = (*get_color(color)[:3], extra[0] if extra else 1.0)
+    if not controls:
+        raise ValueError("build_lut() requires at least one color")
 
-    alpha_x, alpha_vals = [], []
-    for sc in colorlist:
-        if len(sc) >= 3:
-            scalar, col, alf = sc[:3]
-        else:
-            alf = 1
-            scalar, col = sc
-        r, g, b = get_color(col)
-        ctf.AddRGBPoint(scalar, r, g, b)
-        alpha_x.append(scalar)
-        alpha_vals.append(alf)
-
-    ncols = max(256, len(colorlist))
-    if not interpolate:
-        ncols = len(colorlist)
-
+    positions = np.array(sorted(controls))
+    rgba = np.array([controls[x] for x in positions], dtype=float)
+    lo, hi = _lut_range(
+        positions[0] if vmin is None else vmin,
+        positions[-1] if vmax is None else vmax,
+    )
     lut = vtki.new("LookupTable")
-    lut.SetNumberOfTableValues(ncols)
+    lut.SetRange(lo, hi)
+    if interpolate:
+        samples = np.linspace(lo, hi, max(256, len(positions)))
+        rgba = np.column_stack([np.interp(samples, positions, channel) for channel in rgba.T])
+    else:
+        # Only limits inside the requested range can change the color.
+        first, last = np.minimum(np.searchsorted(positions, [lo, hi]), len(positions) - 1)
+        rgba = rgba[first : last + 1]
+        if first != last:
+            # VTK bins have equal widths. Include each limit in its own color
+            # and refine the table only when two limits share a bin.
+            limits = positions[first:last]
+            for exponent in range(8, 17):
+                size = 2**exponent
+                lut.SetNumberOfTableValues(size)
+                ends = [lut.GetIndex(x) + 1 for x in limits]
+                counts = np.diff([0, *ends, size])
+                if np.all(counts > 0):
+                    rgba = np.repeat(rgba, counts, axis=0)
+                    break
+            else:
+                raise ValueError("Discrete color limits cannot be resolved in 65536 bins")
 
-    x0, x1 = ctf.GetRange()  # range of the introduced values
-    if vmin is not None:
-        x0 = vmin
-    if vmax is not None:
-        x1 = vmax
-    ctf.SetRange(x0, x1)
-    lut.SetRange(x0, x1)
+    table = (np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8)
+    lut.SetTable(vedo.utils.numpy2vtk(table))
 
     if below_color is not None:
         lut.SetBelowRangeColor(list(get_color(below_color)) + [below_alpha])
@@ -1103,22 +1130,6 @@ def build_lut(
         lut.SetUseAboveRangeColor(True)
     if nan_color is not None:
         lut.SetNanColor(list(get_color(nan_color)) + [nan_alpha])
-
-    if interpolate:
-        for i in range(ncols):
-            p = i / (ncols - 1)
-            x = (1 - p) * x0 + p * x1
-            alf = np.interp(x, alpha_x, alpha_vals)
-            rgba = list(ctf.GetColor(x)) + [alf]
-            lut.SetTableValue(i, rgba)
-    else:
-        for i in range(ncols):
-            if len(colorlist[i]) > 2:
-                alpha = colorlist[i][2]
-            else:
-                alpha = 1.0
-            rgba = list(get_color(colorlist[i][1])) + [alpha]
-            lut.SetTableValue(i, rgba)
 
     lut.Build()
     return lut

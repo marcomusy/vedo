@@ -1393,9 +1393,9 @@ class PointsVisual(
             vmax (float):
                 clip scalars to this maximum value
             n_colors (int):
-                number of distinct colors to be used in colormap table.
+                number of samples for a named or Matplotlib colormap.
             alpha (float, list):
-                Mesh transparency. Can be a `list` of values one for each vertex.
+                Opacity or a list of opacities interpolated across the palette.
             logscale (bool):
                 Use logscale
 
@@ -1407,19 +1407,15 @@ class PointsVisual(
 
                 ![](https://vedo.embl.es/images/basic/mesh_custom.png)
         """
-        self._cmap_name = input_cmap
-
         if on == "":
             try:
                 on = self.mapper.GetScalarModeAsString().replace("Use", "")
                 if on not in ["PointData", "CellData"]:  # can be "Default"
                     on = "points"
-                    self.mapper.SetScalarModeToUsePointData()
             except AttributeError:
                 on = "points"
         elif on == "Default":
             on = "points"
-            self.mapper.SetScalarModeToUsePointData()
 
         if input_array is None:
             if not self.pointdata.keys() and self.celldata.keys():
@@ -1439,6 +1435,7 @@ class PointsVisual(
             )
             raise RuntimeError()
 
+        add_array = False
         if input_array is None:  # if None try to fetch the active scalars
             arr = data.GetScalars()
             if not arr:
@@ -1446,9 +1443,6 @@ class PointsVisual(
                     f"in cmap(), cannot find any {on} active array ...skip coloring."
                 )
                 return self
-
-            if not arr.GetName():  # sometimes arrays dont have a name..
-                arr.SetName(name)
 
         elif isinstance(input_array, str):  # if a string is passed
             arr = data.GetArray(input_array)
@@ -1475,13 +1469,11 @@ class PointsVisual(
                 )
                 return self
             arr = utils.numpy2vtk(input_array, name=name, dtype=float)
-            data.AddArray(arr)
-            data.Modified()
+            add_array = True
 
         elif isinstance(input_array, vtki.vtkArray):  # if a vtkArray is passed
             arr = input_array
-            data.AddArray(arr)
-            data.Modified()
+            add_array = True
 
         else:
             vedo.logger.error(
@@ -1489,62 +1481,53 @@ class PointsVisual(
             )
             raise RuntimeError()
 
-        # Now we have array "arr"
-        array_name = arr.GetName()
-
-        if arr.GetNumberOfComponents() == 1:
-            if vmin is None:
-                vmin = arr.GetRange()[0]
-            if vmax is None:
-                vmax = arr.GetRange()[1]
+        if isinstance(input_cmap, vtki.vtkLookupTable):
+            lut = input_cmap
         else:
             if vmin is None or vmax is None:
-                vn = utils.mag(utils.vtk2numpy(arr))
-            if vmin is None:
-                vmin = vn.min()
-            if vmax is None:
-                vmax = vn.max()
+                component = 0 if arr.GetNumberOfComponents() == 1 else -1
+                lo, hi = arr.GetFiniteRange(component)
+                if lo > hi:
+                    vedo.logger.error("in cmap(), no finite values to determine the color range")
+                    return self
+                if vmin is None:
+                    vmin = lo
+                if vmax is None:
+                    vmax = hi
+            vmin, vmax = colors._lut_range(vmin, vmax, logscale)
 
-        # interpolate alphas if they are not constant
-        if not utils.is_sequence(alpha):
-            alpha = [alpha] * n_colors
-        else:
-            v = np.linspace(0, 1, n_colors, endpoint=True)
-            xp = np.linspace(0, 1, len(alpha), endpoint=True)
-            alpha = np.interp(v, xp, alpha)
+            manual = utils.is_sequence(input_cmap)
+            ncols = len(input_cmap) if manual else n_colors
+            if ncols < 1:
+                raise ValueError("cmap() requires at least one color")
+            samples = np.linspace(0, 1, ncols)
+            if utils.is_sequence(alpha):
+                alpha = np.interp(samples, np.linspace(0, 1, len(alpha)), alpha)
+            else:
+                alpha = [alpha] * ncols
 
-        ########################### build the look-up table
-        if isinstance(input_cmap, vtki.vtkLookupTable):  # vtkLookupTable
-            lut = input_cmap
-
-        elif utils.is_sequence(input_cmap):  # manual sequence of colors
             lut = vtki.vtkLookupTable()
+            lut.SetRange(vmin, vmax)
             if logscale:
                 lut.SetScaleToLog10()
-            lut.SetRange(vmin, vmax)
-            ncols = len(input_cmap)
+            if manual:
+                palette = map(colors.get_color, input_cmap)
+            else:
+                lut.SetVectorModeToMagnitude()
+                palette = colors.color_map(samples, input_cmap, 0, 1)
             lut.SetNumberOfTableValues(ncols)
-
-            for i, c in enumerate(input_cmap):
-                r, g, b = colors.get_color(c)
-                lut.SetTableValue(i, r, g, b, alpha[i])
+            for i, color in enumerate(palette):
+                lut.SetTableValue(i, *color[:3], alpha[i])
             lut.Build()
 
-        else:
-            # assume string cmap name OR matplotlib.colors.LinearSegmentedColormap
-            lut = vtki.vtkLookupTable()
-            if logscale:
-                lut.SetScaleToLog10()
-            lut.SetVectorModeToMagnitude()
-            lut.SetRange(vmin, vmax)
-            lut.SetNumberOfTableValues(n_colors)
-            mycols = colors.color_map(range(n_colors), input_cmap, 0, n_colors)
-            for i, c in enumerate(mycols):
-                r, g, b = c
-                lut.SetTableValue(i, r, g, b, alpha[i])
-            lut.Build()
-
-        # TEST NEW WAY
+        # Commit the new scalars only after validation succeeds.
+        if not arr.GetName():
+            arr.SetName(name)
+        if add_array:
+            data.AddArray(arr)
+            data.Modified()
+        array_name = arr.GetName()
+        self._cmap_name = input_cmap
         self.mapper.SetLookupTable(lut)
         self.mapper.ScalarVisibilityOn()
         self.mapper.SetColorModeToMapScalars()
@@ -1554,30 +1537,6 @@ class PointsVisual(
         else:
             self.celldata.select(array_name)
         return self
-
-        # # TEST this is the old way:
-        # # arr.SetLookupTable(lut) # wrong! causes weird instabilities with LUT
-        # # if data.GetScalars():
-        # #     data.GetScalars().SetLookupTable(lut)
-        # #     data.GetScalars().Modified()
-
-        # data.SetActiveScalars(array_name)
-        # # data.SetScalars(arr)  # wrong! it deletes array in position 0, never use SetScalars
-        # # data.SetActiveAttribute(array_name, 0) # boh!
-
-        # self.mapper.SetLookupTable(lut)
-        # self.mapper.SetColorModeToMapScalars()  # so we dont need to convert uint8 scalars
-
-        # self.mapper.ScalarVisibilityOn()
-        # self.mapper.SetScalarRange(lut.GetRange())
-
-        # if on.startswith("point"):
-        #     self.mapper.SetScalarModeToUsePointData()
-        # else:
-        #     self.mapper.SetScalarModeToUseCellData()
-        # if hasattr(self.mapper, "SetArrayName"):
-        #     self.mapper.SetArrayName(array_name)
-        # return self
 
 
 #####################################################################
