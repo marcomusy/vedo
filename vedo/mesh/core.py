@@ -2345,6 +2345,10 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 )
             p0, p1 = coords[0], coords[1]
 
+        if not self.ncells:  # vtkOBBTree would crash
+            pts = np.zeros((0, 3))
+            return (pts, np.zeros(0, dtype=np.uint32)) if return_ids else pts
+
         p0 = np.asarray(p0, dtype=float)
         p1 = np.asarray(p1, dtype=float)
 

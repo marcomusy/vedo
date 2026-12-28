@@ -138,6 +138,16 @@ def test_intersect_with_line_tolerance_changes() -> None:
     assert mesh.intersect_with_line(p0, p1, tol=1e-8).shape == (0, 3)
 
 
+def test_intersect_with_line_of_empty_mesh() -> None:
+    nothing_left = Sphere().cut_with_plane(origin=(0, 0, 5), normal=(0, 0, 1))
+    assert nothing_left.ncells == 0
+    assert nothing_left.intersect_with_line([0, 0, -2], [0, 0, 2]).shape == (0, 3)
+
+    points, ids = nothing_left.intersect_with_line([0, 0, -2], [0, 0, 2], return_ids=True)
+    assert points.shape == (0, 3)
+    assert ids.shape == (0,)
+
+
 def test_intersect_with_line_points_input_and_mesh_update() -> None:
     sphere = Sphere(r=400, res=48)
     segment = Points([[0, 0, 0], [0, 800, 0]])
