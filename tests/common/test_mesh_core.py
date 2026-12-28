@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import vtk
 
-from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Sphere, Volume, merge, transformations, vtk_version
+from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Pyramid, Sphere, Volume, merge, transformations, vtk_version
 
 
 @pytest.mark.parametrize("p0,p1,expected_y", [
@@ -400,6 +400,27 @@ def test_surface_and_volume_regressions() -> None:
     coords = transformations.spher2cyl(*coords)
     coords = transformations.cyl2cart(*coords)
     assert np.allclose(coords, [5, 2, 3], atol=0.001)
+
+
+def test_volume_and_area_of_non_triangular_faces() -> None:
+    box = Box(length=2, width=3, height=4)
+    assert box.volume() == pytest.approx(24)
+    assert box.area() == pytest.approx(52)
+    assert box.ncells == 6  # the input mesh is not triangulated
+
+    # square pyramid: quad base of side sqrt(2), height 1
+    pyramid = Pyramid(s=1, height=1)
+    assert pyramid.volume() == pytest.approx(2 / 3)
+    assert pyramid.area() == pytest.approx(2 + 2 * np.sqrt(3))
+
+    assert merge(Grid(res=(2, 2)), Box().triangulate()).area() == pytest.approx(7)
+
+    stripper = vtk.vtkStripper()
+    stripper.SetInputData(Cube(side=2).triangulate().dataset)
+    stripper.Update()
+    strips = Mesh(stripper.GetOutput())
+    assert strips.volume() == pytest.approx(8)
+    assert strips.area() == pytest.approx(24)
 
 
 def test_merge_accepts_raw_vtk_polydata() -> None:
