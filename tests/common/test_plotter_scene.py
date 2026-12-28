@@ -33,6 +33,19 @@ def test_plotter_scene_object_lookup() -> None:
     assert arrows in all_meshes
 
 
+@pytest.mark.parametrize("viewup", [(0, 1, 0), (0, -1, 0), (0.01, 1, 0), (0, 0, 10)])
+def test_show_viewup_vector_keeps_the_camera_away_from_the_scene(viewup) -> None:
+    plt = Plotter(offscreen=True)
+    plt.show(Cube(), viewup=viewup)  # side 1, centered at the origin
+    position = np.array(plt.camera.GetPosition())
+    plt.close()
+
+    diagonal = np.sqrt(3)
+    np.testing.assert_allclose(np.linalg.norm(position), 2 * diagonal, rtol=1e-5)
+    # the view direction is perpendicular to viewup
+    np.testing.assert_allclose(np.dot(position, viewup), 0, atol=1e-6)
+
+
 def test_close_before_interactor_initialization(monkeypatch) -> None:
     plt = Plotter()
     interactor = plt.interactor
