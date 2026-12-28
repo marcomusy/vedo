@@ -39,6 +39,8 @@ All notable changes to the project will be documented in this file.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
+- Fix `Animation.play()` showing and recording an empty scene: the objects were never added
+  to the renderer (issue #498).
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
