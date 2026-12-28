@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import vedo.vtkclasses as vtki
-from vedo import Arrows, Cone, Cube, Plotter, Sphere, Text2D
+from vedo import Arrows, Cone, Cube, Plotter, Sphere, Text2D, settings
 
 
 def test_plotter_scene_object_lookup() -> None:
@@ -116,6 +116,16 @@ def test_offscreen_close_finalizes_window_once(monkeypatch) -> None:
     assert not plt.renderers
 
 
+def test_parallel_projection_setting_applies_to_independent_cameras(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "use_parallel_projection", True)
+    plt = Plotter(shape=(1, 2), sharecam=False, offscreen=True)
+    try:
+        assert plt.at(0).camera.GetParallelProjection()
+        assert plt.at(1).camera.GetParallelProjection()
+    finally:
+        plt.close()
+
+
 @pytest.mark.rendering
 @pytest.mark.parametrize("shape", [(1, 1), (2, 1)])
 @pytest.mark.parametrize("length", [1, 2, 4])
@@ -138,6 +148,33 @@ def test_scale_indicator_label_is_the_length_of_its_line(shape, length) -> None:
         append = indicator.GetMapper().GetInputAlgorithm()
         label = append.GetInputAlgorithm(0, 0).GetInputAlgorithm(0, 0)
         assert float(label.GetText()) == pytest.approx(expected, rel=0.01)
+    finally:
+        plt.close()
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize("viewport", [(0, 0, 0, 1), (0, 0, 1, 0)])
+def test_scale_indicator_recovers_from_collapsed_viewport_and_resizes(viewport) -> None:
+    plt = Plotter(size=(800, 400), offscreen=True)
+    plt.interactor = vtki.vtkRenderWindowInteractor()
+    plt.interactor.SetRenderWindow(plt.window)
+    plt.interactor.Initialize()
+    try:
+        plt.camera.SetParallelProjection(True)
+        plt.camera.SetParallelScale(5)
+        plt.renderer.SetViewport(*viewport)
+        indicator = plt.add_scale_indicator(length=1)
+        text_filter = indicator.GetMapper().GetInputAlgorithm().GetInputAlgorithm(0, 0)
+        label = text_filter.GetInputAlgorithm(0, 0)
+
+        plt.renderer.SetViewport(0, 0, 1, 1)
+        for width, height in [(800, 400), (400, 800), (800, 400)]:
+            plt.window.SetSize(width, height)
+            plt.window.Render()
+            assert float(label.GetText()) == pytest.approx(width / height)
+            # One glyph unit should span the same number of pixels on both axes.
+            sx, sy, _ = text_filter.GetTransform().GetScale()
+            assert sx * width == pytest.approx(sy * height)
     finally:
         plt.close()
 

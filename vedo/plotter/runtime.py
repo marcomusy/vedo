@@ -712,7 +712,6 @@ class Plotter:
 
         if self.renderers:
             self.renderer = self.renderers[0]
-            self.camera.SetParallelProjection(vedo.settings.use_parallel_projection)
 
         #########################################################
         if self.qt_widget or self.wx_widget:
@@ -724,6 +723,7 @@ class Plotter:
 
         #########################################################
         for r in self.renderers:
+            r.GetActiveCamera().SetParallelProjection(vedo.settings.use_parallel_projection)
             self.window.AddRenderer(r)
             _apply_gradient_mode(r)
 
@@ -1931,7 +1931,6 @@ class Plotter:
         pd.SetPoints(ppoints)
         pd.SetLines(lines)
 
-        rsx, rsy = self.renderer.GetSize()
         if not self.camera.GetParallelProjection():
             vedo.logger.warning(
                 "add_scale_indicator called with use_parallel_projection OFF. Skip."
@@ -1943,7 +1942,6 @@ class Plotter:
         tf = vtki.new("TransformFilter")
         tf.SetInputConnection(rlabel.GetOutputPort())
         t = vtki.vtkTransform()
-        t.Scale(s * rsy / rsx, s, 1)
         tf.SetTransform(t)
 
         app = vtki.new("AppendPolyData")
@@ -1966,8 +1964,21 @@ class Plotter:
         fractor.GetProperty().SetLineWidth(lw)
         fractor.GetProperty().SetDisplayLocationToForeground()
 
+        last_aspect = None
+
         def sifunc(ren, ev):
+            nonlocal last_aspect
             rsx, rsy = ren.GetSize()
+            if rsx <= 0 or rsy <= 0:
+                return
+
+            # Keep glyph proportions in normalized viewport coordinates.
+            aspect = rsy / rsx
+            if aspect != last_aspect:
+                t.Identity()
+                t.Scale(s * aspect, s, 1)
+                last_aspect = aspect
+
             # the parallel scale is half of the height of the renderer
             ps = ren.GetActiveCamera().GetParallelScale()
             newtxt = utils.precision(2 * ps / rsy * rsx * dd, 3)

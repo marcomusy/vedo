@@ -49,6 +49,10 @@ All notable changes to the project will be documented in this file.
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
 - Fix the number shown by `add_scale_indicator()` for any `length` and before the first mouse event,
   and its position in windows with several renderers (issue #260).
+- `add_scale_indicator()` now preserves label proportions when resizing a viewport
+  and resumes updating when a collapsed viewport is restored.
+- Apply `settings.use_parallel_projection` to every renderer, including independent
+  cameras with `sharecam=False`. See `examples/basic/scale_indicator.py`.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
   so nothing was visible (issue #151).
