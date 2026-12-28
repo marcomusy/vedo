@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
+  The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
   (read as extra vertex indices). Comments after the data and counts on the header line are also accepted.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
