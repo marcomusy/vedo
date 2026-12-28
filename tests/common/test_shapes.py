@@ -193,6 +193,25 @@ def test_line_from_existing_line_object() -> None:
     assert np.allclose(ln.vertices, source.vertices)
 
 
+def test_line_eval2d_decreasing_x() -> None:
+    line = Line([(2, 0, 0), (0, 2, 0)])
+    assert np.allclose(line.eval2d(1), [1, 1])
+    assert np.allclose(line.eval2d(2), [2, 0])
+    assert np.allclose(line.eval2d(0), [0, 2])
+    assert np.allclose(line.eval2d(3), [3, 0])
+    assert np.allclose(line.eval2d(-1), [-1, 0])
+
+    polyline = Line([(3, 0, 0), (1, 2, 0), (0, 2, 0)])
+    assert np.allclose(polyline.eval2d(2), [2, 1])
+    assert np.allclose(polyline.eval2d(0.5), [0.5, 2])
+
+    increasing = Line([(0, 0, 0), (2, 2, 0)])
+    assert np.allclose(increasing.eval2d(1), [1, 1])
+
+    vertical = Line([(1, 5, 0), (1, 7, 0), (0, 0, 0)])
+    assert np.allclose(vertical.eval2d(1), [1, 5])
+
+
 def test_tube() -> None:
     pts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]]
     tb = Tube(pts, r=0.1)

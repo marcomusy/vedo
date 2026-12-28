@@ -220,10 +220,17 @@ class Line(Mesh):
         """
         xcoords, ycoords, _ = self.coordinates.T
         # find the segment where x is located
-        idx = np.where((xcoords[:-1] <= x) & (xcoords[1:] >= x))[0]
+        lo = np.minimum(xcoords[:-1], xcoords[1:])
+        hi = np.maximum(xcoords[:-1], xcoords[1:])
+        idx = np.where((lo <= x) & (hi >= x))[0]
         if len(idx) > 0:
             i = idx[0]
-            return np.array([x, np.interp(x, xcoords[i : i + 2], ycoords[i : i + 2])])
+            x0, x1 = xcoords[i], xcoords[i + 1]
+            y0, y1 = ycoords[i], ycoords[i + 1]
+            if x1 == x0:
+                return np.array([x, y0])
+            y = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            return np.array([x, y])
         return np.array([x, 0.0])
 
     def find_index_at_position(self, p) -> float:
