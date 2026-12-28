@@ -284,6 +284,15 @@ def test_follow_camera_pivot_moves_with_the_object() -> None:
     assert np.allclose(fp.actor.GetOrigin(), [0, 0, 0.5])
 
 
+def test_flagpole_scale_keeps_attachment_point() -> None:
+    fp = Sphere().flagpole("North", rounded=True)
+    tip = np.array([0, 0, 1])
+    before = fp.vertices.copy()
+    fp.scale(0.4).follow_camera()
+    assert np.allclose(fp.actor.GetOrigin(), tip)
+    assert np.allclose(fp.vertices, tip + 0.4 * (before - tip), atol=1e-7)
+
+
 def test_text3d_missing_default_font_falls_back_to_local(monkeypatch) -> None:
     text_utils._load_font.cache_clear()
 
