@@ -47,6 +47,8 @@ All notable changes to the project will be documented in this file.
 - Fix `Animation.play()` showing and recording an empty scene: the objects were never added
   to the renderer (issue #498).
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
+- Fix the number shown by `add_scale_indicator()` for any `length` and before the first mouse event,
+  and its position in windows with several renderers (issue #260).
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
   so nothing was visible (issue #151).
