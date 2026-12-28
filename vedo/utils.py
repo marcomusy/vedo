@@ -1364,8 +1364,10 @@ def is_ragged(arr, deep=False) -> bool:
         return False
     if is_sequence(arr[0]):
         length = len(arr[0])
+        if deep and is_ragged(arr[0], deep=True):
+            return True
         for i in range(1, n):
-            if len(arr[i]) != length or (deep and is_ragged(arr[i])):
+            if not is_sequence(arr[i]) or len(arr[i]) != length or (deep and is_ragged(arr[i], deep=True)):
                 return True
         return False
     return False
