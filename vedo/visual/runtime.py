@@ -6,6 +6,7 @@ from weakref import ref as weak_ref_to
 
 from typing_extensions import Self
 import numpy as np
+from vtkmodules.vtkCommonCore import VTK_COLOR_MODE_MAP_SCALARS, vtkDataArray
 
 import vedo.vtkclasses as vtki
 
@@ -885,6 +886,59 @@ class Actor3DHelper:
 
 
 ###################################################
+def _mapper_lut(source, vmin, vmax, logscale, texture):
+    """Keep mapper overrides and VTK's texture opacity local to this actor."""
+    override = (vmin, vmax) != source.GetRange() or logscale != source.UsingLogScale()
+    if not override and (not texture or source.GetIndexedLookup()):
+        return source
+
+    lut = source.NewInstance()
+    if override:
+        lut.DeepCopy(source)
+    else:
+        # vtkMapper writes the actor opacity into the LUT when building a
+        # texture. Share the color bytes, but give each mapper its own alpha.
+        source.Build()
+        lut.SetVectorMode(source.GetVectorMode())
+        lut.SetVectorComponent(source.GetVectorComponent())
+        lut.SetVectorSize(source.GetVectorSize())
+        lut.SetAlpha(source.GetAlpha())
+
+    # Older VTK releases omit out-of-range colors and flags in DeepCopy.
+    lut.SetBelowRangeColor(source.GetBelowRangeColor())
+    lut.SetAboveRangeColor(source.GetAboveRangeColor())
+    lut.SetUseBelowRangeColor(source.GetUseBelowRangeColor())
+    lut.SetUseAboveRangeColor(source.GetUseAboveRangeColor())
+    lut.SetNanColor(source.GetNanColor())
+    lut.SetRange(vmin, vmax)
+    if logscale:
+        lut.SetScaleToLog10()
+    if not override:
+        lut.SetTable(source.GetTable())
+    return lut
+
+
+class _ColorView(np.ndarray):
+    """Defer switching to direct colors until an indexed edit is made."""
+
+    def __new__(cls, rgba, edit):
+        view = rgba.view(cls)
+        view._rgba = rgba
+        view._edit = edit
+        return view
+
+    def __array_finalize__(self, parent):
+        # Slices write through to the full array, independent copies do not.
+        if hasattr(parent, "_edit") and np.shares_memory(self, parent):
+            self._rgba = parent._rgba
+            self._edit = parent._edit
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        if hasattr(self, "_edit"):
+            self._edit()[...] = self._rgba
+
+
 class PointsVisual(
     PointsVisualEffectsMixin, PointsVisualAnnotationsMixin, CommonVisual
 ):
@@ -895,6 +949,7 @@ class PointsVisual(
         super().__init__()
         self.properties_backface = None
         self._cmap_name = None
+        self._cmap_texture_fallback = False
         self.trail = None
         self.trail_offset = 0
         self.trail_points = []
@@ -1233,6 +1288,26 @@ class PointsVisual(
         self.actor.SetMapper(self.mapper)
         return self
 
+    def _constant_colors(self, size):
+        rgba = (*self.properties.GetColor(), self.properties.GetOpacity())
+        return np.full((size, 4), np.rint(np.array(rgba) * 255), dtype=np.uint8)
+
+    def _color_view(self, data, size, name, edit):
+        """Read colors without selecting an array or changing the active field."""
+        mapper = self.mapper
+        mode = mapper.GetColorMode()
+        active = ("Cell" in mapper.GetScalarModeAsString()) == (name == "CellsRGBA")
+        stored = data.GetArray(name)
+        if stored is not None and not (active and mode == VTK_COLOR_MODE_MAP_SCALARS):
+            return utils.vtk2numpy(stored)
+        scalars = data.GetScalars()
+        if not active or scalars is None or not mapper.GetScalarVisibility():
+            rgba = self._constant_colors(size)
+        else:
+            lut = mapper.GetLookupTable()
+            rgba = utils.vtk2numpy(lut.MapScalars(scalars, mode, mapper.GetArrayComponent()))
+        return _ColorView(rgba, edit)
+
     @property
     def cellcolors(self):
         """
@@ -1242,7 +1317,8 @@ class PointsVisual(
 
         A single constant color can also be passed as string or RGBA.
 
-        A cell array named "CellsRGBA" is automatically created.
+        Assigning colors creates a cell array named "CellsRGBA".
+        Reading a colormap returns its RGBA values without changing the mapper.
 
         Examples:
             - [color_mesh_cells1.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/color_mesh_cells1.py)
@@ -1250,21 +1326,12 @@ class PointsVisual(
 
             ![](https://vedo.embl.es/images/basic/colorMeshCells.png)
         """
-        if "CellsRGBA" not in self.celldata.keys():
-            lut = self.mapper.GetLookupTable()
-            vscalars = self.dataset.GetCellData().GetScalars()
-            if vscalars is None or lut is None:
-                arr = np.zeros([self.ncells, 4], dtype=np.uint8)
-                col = np.array(self.properties.GetColor())
-                col = np.round(col * 255).astype(np.uint8)
-                alf = self.properties.GetOpacity()
-                alf = np.round(alf * 255).astype(np.uint8)
-                arr[:, (0, 1, 2)] = col
-                arr[:, 3] = alf
-            else:
-                cols = lut.MapScalars(vscalars, 0, 0)
-                arr = utils.vtk2numpy(cols)
-            self.celldata["CellsRGBA"] = arr
+        return self._color_view(
+            self.dataset.GetCellData(), self.ncells, "CellsRGBA", self._edit_cellcolors
+        )
+
+    def _edit_cellcolors(self):
+        self.celldata["CellsRGBA"] = np.asarray(self.cellcolors)
         self.celldata.select("CellsRGBA")
         return self.celldata["CellsRGBA"]
 
@@ -1300,20 +1367,21 @@ class PointsVisual(
 
         A single constant color can also be passed as string or RGBA.
 
-        A point array named "PointsRGBA" is automatically created.
+        Assigning colors creates a point array named "PointsRGBA".
+        Reading a colormap returns its RGBA values without changing the mapper.
         """
-        if "PointsRGBA" not in self.pointdata.keys():
+        return self._color_view(
+            self.dataset.GetPointData(), self.npoints, "PointsRGBA", self._edit_pointcolors
+        )
+
+    def _edit_pointcolors(self):
+        if self.mapper.GetColorMode() == VTK_COLOR_MODE_MAP_SCALARS:
+            self.pointdata["PointsRGBA"] = np.asarray(self.pointcolors)
+        elif "PointsRGBA" not in self.pointdata.keys():
             lut = self.mapper.GetLookupTable()
             vscalars = self.dataset.GetPointData().GetScalars()
             if vscalars is None or lut is None:
-                # create a constant array
-                arr = np.zeros([self.npoints, 4], dtype=np.uint8)
-                col = np.array(self.properties.GetColor())
-                col = np.round(col * 255).astype(np.uint8)
-                alf = self.properties.GetOpacity()
-                alf = np.round(alf * 255).astype(np.uint8)
-                arr[:, (0, 1, 2)] = col
-                arr[:, 3] = alf
+                arr = self._constant_colors(self.npoints)
             else:
                 cols = lut.MapScalars(vscalars, 0, 0)
                 arr = utils.vtk2numpy(cols)
@@ -1363,8 +1431,12 @@ class PointsVisual(
         Args:
             input_cmap (str, list, vtkLookupTable, matplotlib.colors.LinearSegmentedColormap):
                 color map scheme to transform a real number into a color.
-            input_array (str, list, vtkArray):
-                can be the string name of an existing array, a new array or a `vtkArray`.
+            input_array (str, list, vtkDataArray):
+                an existing array name, a new array or a `vtkDataArray`.
+                New palettes map three-component vectors by magnitude and
+                other arrays (including unsigned-byte RGB colors) by their
+                first component. A supplied lookup table retains its own
+                vector mode and component.
             on (str):
                 either 'points' or 'cells' or blank (automatic).
                 Apply the color map to data which is defined on either points or cells.
@@ -1375,11 +1447,16 @@ class PointsVisual(
             vmax (float):
                 clip scalars to this maximum value
             n_colors (int):
-                number of distinct colors to be used in colormap table.
+                number of samples for a named or matplotlib colormap.
             alpha (float, list):
-                Mesh transparency. Can be a `list` of values one for each vertex.
+                opacity or a list of opacities interpolated across the colormap.
+                A supplied lookup table keeps its own opacities.
             logscale (bool):
-                Use logscale
+                Use a logarithmic range that does not cross zero. Range and
+                scale overrides are applied to a copy of a supplied table.
+                A constant range maps to the first color. Negative logarithmic
+                ranges and tables over 65536 entries use vertex colors because
+                VTK cannot represent those faithfully in a texture.
 
         Examples:
             - [mesh_coloring.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/mesh_coloring.py)
@@ -1389,19 +1466,15 @@ class PointsVisual(
 
                 ![](https://vedo.embl.es/images/basic/mesh_custom.png)
         """
-        self._cmap_name = input_cmap
-
         if on == "":
             try:
                 on = self.mapper.GetScalarModeAsString().replace("Use", "")
                 if on not in ["PointData", "CellData"]:  # can be "Default"
                     on = "points"
-                    self.mapper.SetScalarModeToUsePointData()
             except AttributeError:
                 on = "points"
         elif on == "Default":
             on = "points"
-            self.mapper.SetScalarModeToUsePointData()
 
         if input_array is None:
             if not self.pointdata.keys() and self.celldata.keys():
@@ -1409,7 +1482,8 @@ class PointsVisual(
                 if not self.dataset.GetCellData().GetScalars():
                     input_array = 0  # pick the first at hand
 
-        if "point" in on.lower():
+        on_points = "point" in on.lower()
+        if on_points:
             data = self.dataset.GetPointData()
             n = self.dataset.GetNumberOfPoints()
         elif "cell" in on.lower():
@@ -1421,6 +1495,7 @@ class PointsVisual(
             )
             raise RuntimeError()
 
+        add_array = False
         if input_array is None:  # if None try to fetch the active scalars
             arr = data.GetScalars()
             if not arr:
@@ -1428,9 +1503,6 @@ class PointsVisual(
                     f"in cmap(), cannot find any {on} active array ...skip coloring."
                 )
                 return self
-
-            if not arr.GetName():  # sometimes arrays dont have a name..
-                arr.SetName(name)
 
         elif isinstance(input_array, str):  # if a string is passed
             arr = data.GetArray(input_array)
@@ -1441,7 +1513,7 @@ class PointsVisual(
                 return self
 
         elif isinstance(input_array, int):  # if an int is passed
-            if input_array < data.GetNumberOfArrays():
+            if 0 <= input_array < data.GetNumberOfArrays():
                 arr = data.GetArray(input_array)
             else:
                 vedo.logger.error(
@@ -1449,117 +1521,119 @@ class PointsVisual(
                 )
                 return self
 
-        elif utils.is_sequence(input_array):  # if a numpy array is passed
-            npts = len(input_array)
-            if npts != n:
-                vedo.logger.error(
-                    f"in cmap(), nr. of input {on} scalars {npts} != {n} ...skip coloring."
-                )
-                return self
-            arr = utils.numpy2vtk(input_array, name=name, dtype=float)
-            data.AddArray(arr)
-            data.Modified()
-
-        elif isinstance(input_array, vtki.vtkArray):  # if a vtkArray is passed
+        elif isinstance(input_array, vtkDataArray):
             arr = input_array
-            data.AddArray(arr)
-            data.Modified()
-
+            add_array = True
+        elif utils.is_sequence(input_array):
+            arr = utils.numpy2vtk(input_array, name=name)
+            add_array = True
         else:
             vedo.logger.error(
                 f"in cmap(), cannot understand input type {type(input_array)}"
             )
             raise RuntimeError()
 
-        # Now we have array "arr"
-        array_name = arr.GetName()
+        npts = arr.GetNumberOfTuples()
+        if npts != n:
+            vedo.logger.error(
+                f"in cmap(), nr. of input {on} scalars {npts} != {n} ...skip coloring."
+            )
+            return self
 
-        if arr.GetNumberOfComponents() == 1:
-            if vmin is None:
-                vmin = arr.GetRange()[0]
-            if vmax is None:
-                vmax = arr.GetRange()[1]
+        nc = arr.GetNumberOfComponents()
+        array_name = arr.GetName() or name
+        is_rgb = arr.GetDataType() == vtki.VTK_UNSIGNED_CHAR and "rgb" in array_name.lower()
+        is_vector = nc == 3 and (data.GetVectors() is arr or not is_rgb)
+        supplied = isinstance(input_cmap, vtki.vtkLookupTable)
+        if supplied:
+            lo, hi = input_cmap.GetRange()
+            logscale = logscale or input_cmap.UsingLogScale()
+        elif vmin is None or vmax is None:
+            lo, hi = arr.GetFiniteRange(-1 if is_vector else 0)
+            if lo > hi:
+                vedo.logger.error(
+                    "in cmap(), no finite scalars to determine the color range."
+                )
+                return self
+
+        vmin = lo if vmin is None else float(vmin)
+        vmax = hi if vmax is None else float(vmax)
+        texture = on_points and (
+            self.mapper.GetInterpolateScalarsBeforeMapping() or self._cmap_texture_fallback
+        )
+        if vmin == vmax and texture:
+            # vtkMapper divides by the padded range to create texture coordinates.
+            vmax += (abs(vmin) or 1.0) * 1e-6
+        vmin, vmax = colors._check_lut_range(vmin, vmax, logscale)
+
+        if supplied:
+            lut = _mapper_lut(input_cmap, vmin, vmax, logscale, texture)
         else:
-            if vmin is None or vmax is None:
-                vn = utils.mag(utils.vtk2numpy(arr))
-            if vmin is None:
-                vmin = vn.min()
-            if vmax is None:
-                vmax = vn.max()
+            manual = utils.is_sequence(input_cmap)
+            ncols = len(input_cmap) if manual else n_colors
+            if ncols < 1:
+                raise ValueError("cmap() requires at least one color")
+            samples = np.linspace(0, 1, ncols)
+            if utils.is_sequence(alpha):
+                alpha = np.interp(samples, np.linspace(0, 1, len(alpha)), alpha)
+            else:
+                alpha = [alpha] * ncols
 
-        # interpolate alphas if they are not constant
-        if not utils.is_sequence(alpha):
-            alpha = [alpha] * n_colors
-        else:
-            v = np.linspace(0, 1, n_colors, endpoint=True)
-            xp = np.linspace(0, 1, len(alpha), endpoint=True)
-            alpha = np.interp(v, xp, alpha)
-
-        ########################### build the look-up table
-        if isinstance(input_cmap, vtki.vtkLookupTable):  # vtkLookupTable
-            lut = input_cmap
-
-        elif utils.is_sequence(input_cmap):  # manual sequence of colors
+            if manual:
+                palette = map(colors.get_color, input_cmap)
+            else:
+                palette = colors.color_map(samples, input_cmap, 0, 1)
             lut = vtki.vtkLookupTable()
+            lut.SetRange(vmin, vmax)
             if logscale:
                 lut.SetScaleToLog10()
-            lut.SetRange(vmin, vmax)
-            ncols = len(input_cmap)
+            if is_vector:
+                lut.SetVectorModeToMagnitude()
             lut.SetNumberOfTableValues(ncols)
-
-            for i, c in enumerate(input_cmap):
-                r, g, b = colors.get_color(c)
-                lut.SetTableValue(i, r, g, b, alpha[i])
+            for i, color in enumerate(palette):
+                lut.SetTableValue(i, *color[:3], alpha[i])
             lut.Build()
 
-        else:
-            # assume string cmap name OR matplotlib.colors.LinearSegmentedColormap
-            lut = vtki.vtkLookupTable()
-            if logscale:
-                lut.SetScaleToLog10()
-            lut.SetVectorModeToMagnitude()
-            lut.SetRange(vmin, vmax)
-            lut.SetNumberOfTableValues(n_colors)
-            mycols = colors.color_map(range(n_colors), input_cmap, 0, n_colors)
-            for i, c in enumerate(mycols):
-                r, g, b = c
-                lut.SetTableValue(i, r, g, b, alpha[i])
-            lut.Build()
+        # An array's LUT takes precedence over the mapper's. Detach it on
+        # a local array wrapper, keeping the data, metadata and caller intact.
+        array_lut = arr.GetLookupTable()
+        if array_lut is not None and array_lut is not lut:
+            local = arr.NewInstance()
+            local.ShallowCopy(arr)
+            local.CopyInformation(arr.GetInformation(), True)
+            local.SetLookupTable(None)
+            arr = local
+            add_array = True
+        if not arr.GetName():
+            arr.SetName(array_name)
+        if add_array:
+            data.AddArray(arr)
 
-        # TEST NEW WAY
+        # Keep the field available to differential operators as well as to
+        # the mapper. select() would instead treat pairs as texture coordinates
+        # and RGB-named arrays as direct colors.
+        self._cmap_name = input_cmap
+        if is_vector and arr is not data.GetNormals():
+            data.SetActiveVectors(array_name)
+        elif nc == 9:
+            data.SetActiveTensors(array_name)
+        data.SetActiveScalars(array_name)
+        self.mapper.SelectColorArray(array_name)
         self.mapper.SetLookupTable(lut)
         self.mapper.ScalarVisibilityOn()
         self.mapper.SetColorModeToMapScalars()
         self.mapper.SetScalarRange(lut.GetRange())
-        if "point" in on.lower():
-            self.pointdata.select(array_name)
+        # VTK downsamples large tables to 8192 texels and constructs log
+        # textures with positive samples even for an all-negative range.
+        fallback = texture and (lut.GetNumberOfTableValues() > 65536 or (logscale and vmin < 0))
+        if fallback or self._cmap_texture_fallback:
+            self.mapper.SetInterpolateScalarsBeforeMapping(not fallback)
+            self._cmap_texture_fallback = fallback
+        if on_points:
+            self.mapper.SetScalarModeToUsePointData()
         else:
-            self.celldata.select(array_name)
+            self.mapper.SetScalarModeToUseCellData()
         return self
-
-        # # TEST this is the old way:
-        # # arr.SetLookupTable(lut) # wrong! causes weird instabilities with LUT
-        # # if data.GetScalars():
-        # #     data.GetScalars().SetLookupTable(lut)
-        # #     data.GetScalars().Modified()
-
-        # data.SetActiveScalars(array_name)
-        # # data.SetScalars(arr)  # wrong! it deletes array in position 0, never use SetScalars
-        # # data.SetActiveAttribute(array_name, 0) # boh!
-
-        # self.mapper.SetLookupTable(lut)
-        # self.mapper.SetColorModeToMapScalars()  # so we dont need to convert uint8 scalars
-
-        # self.mapper.ScalarVisibilityOn()
-        # self.mapper.SetScalarRange(lut.GetRange())
-
-        # if on.startswith("point"):
-        #     self.mapper.SetScalarModeToUsePointData()
-        # else:
-        #     self.mapper.SetScalarModeToUseCellData()
-        # if hasattr(self.mapper, "SetArrayName"):
-        #     self.mapper.SetArrayName(array_name)
-        # return self
 
 
 #####################################################################
