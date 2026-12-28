@@ -90,6 +90,7 @@ All notable changes to the project will be documented in this file.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling
   unsafe pickle compatibility; legacy scenes retain the explicit opt-in.
+- Fix RGB colors of `Points` and `Mesh` in the k3d backend (issues #198 and #839).
 - Disable implicit pickle loading of NumPy scenes, assemblies, and custom 3D
   fonts (security issue #1319). Trusted legacy files require the explicit
   `VEDO_ALLOW_UNSAFE_PICKLE=1` environment variable, with a warning on first use.
