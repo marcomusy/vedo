@@ -14,6 +14,17 @@ def test_cut_with_line_keeps_the_inside(points) -> None:
     assert grid.area() == pytest.approx(4)
 
 
+@pytest.mark.parametrize("invert", [False, True])
+def test_cut_with_point_loop_keeps_the_active_scalars(invert) -> None:
+    grid = Grid(s=(4, 4), res=(8, 8)).triangulate()
+    grid.pointdata["x"] = grid.coordinates[:, 0]
+
+    grid.cut_with_point_loop([[*p, 0] for p in SQUARE], invert=invert)
+
+    assert "Selection" not in grid.pointdata.keys()
+    assert grid.dataset.GetPointData().GetScalars().GetName() == "x"
+
+
 def test_cut_with_line_inverted() -> None:
     grid = Grid(s=(4, 4), res=(8, 8)).cut_with_line(SQUARE, invert=True)
     assert grid.bounds()[:4] == pytest.approx([-2, 2, -2, 2])

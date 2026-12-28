@@ -524,7 +524,15 @@ class PointCutMixin:
             clipper.SetInsideOut(not invert)
             clipper.SetValue(0.0)
         clipper.Update()
-        self._update(clipper.GetOutput())
+        cpoly = clipper.GetOutput()
+        if "cell" not in on:
+            # drop the selector's scalars and give back the active ones
+            pdata = cpoly.GetPointData()
+            pdata.RemoveArray("Selection")
+            scalars = self.dataset.GetPointData().GetScalars()
+            if scalars:
+                pdata.SetActiveScalars(scalars.GetName())
+        self._update(cpoly)
 
         self.pipeline = utils.OperationNode("cut_with_pointloop", parents=parents)
         return self

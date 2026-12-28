@@ -44,6 +44,8 @@ All notable changes to the project will be documented in this file.
   arrays with the original, so editing the clone's voxels or point data changed both.
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
 - Fix `pie_chart()` raising `IndexError` when given a single fraction.
+- `cut_with_point_loop()` left its helper array `Selection` as the active point scalars,
+  so the mesh was drawn with the wrong colors (issue #890).
 - Fix `cut_with_line()` returning the mesh uncut, and do not modify the input list.
 - Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
