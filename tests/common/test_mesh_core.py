@@ -162,6 +162,20 @@ def test_intersect_with_line_points_input_and_mesh_update() -> None:
     )
 
 
+@pytest.mark.parametrize("delete", ["delete_cells", "delete_cells_by_point_index"])
+def test_intersect_with_line_after_deleting_cells(delete) -> None:
+    mesh = Grid(res=(100, 1)).triangulate()  # x from -0.5 to 0.5
+    left = [-0.403, 0.1, -1], [-0.403, 0.1, 1]
+    center = [0.003, 0.1, -1], [0.003, 0.1, 1]
+    assert len(mesh.intersect_with_line(*left)) == 1
+
+    where = mesh.cell_centers() if delete == "delete_cells" else mesh
+    getattr(mesh, delete)(np.flatnonzero(where.coordinates[:, 0] < -0.25))
+
+    assert len(mesh.intersect_with_line(*left)) == 0
+    assert len(mesh.intersect_with_line(*center)) == 1
+
+
 def test_lazy_vertex_normals_match_explicit_compute() -> None:
     sphere = Sphere(res=6).triangulate()
     vertices = np.asarray(sphere.vertices).copy()

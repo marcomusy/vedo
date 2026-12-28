@@ -1173,6 +1173,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             self.dataset.DeleteCell(cid)
         self.dataset.RemoveDeletedCells()
         self.dataset.Modified()
+        self.cell_locator = None
+        self.line_locator = None
         self.mapper.Modified()
         self.pipeline = OperationNode(
             "delete_cells",
@@ -1201,6 +1203,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
 
         self.dataset.RemoveDeletedCells()
         self.dataset.Modified()
+        self.cell_locator = None
+        self.line_locator = None
         self.pipeline = OperationNode("delete_cells_by_point_index", parents=[self])
         return self
 

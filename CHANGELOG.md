@@ -26,6 +26,8 @@ All notable changes to the project will be documented in this file.
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
 - `Plotter.show()` added the global axes to the last created plotter instead of
   the one being shown, so an earlier plotter lost its axes (issue #1201).
+- Fix `intersect_with_line()` missing hits or crashing after `delete_cells()` or
+  `delete_cells_by_point_index()`, which kept the search trees of the old cells.
 - Buttons were also pressed by the picks made for hover legends and mouse callbacks,
   so moving the mouse over a button pressed it and one click pressed it several times (issues #995 and #1034).
 - `make_bands()` returned an empty array when all input values are equal
