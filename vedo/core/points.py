@@ -101,6 +101,11 @@ class PointAlgorithms(CommonAlgorithms):
         else:
             self.dataset.ShallowCopy(out)
 
+        # the actor origin is the pivot of follow_camera(), it must move with the data
+        origin = self.actor.GetOrigin()
+        if any(origin) or isinstance(self.actor, vtki.vtkFollower):
+            self.actor.SetOrigin(tr.TransformPoint(origin))
+
         # reset the locators
         self.point_locator = None
         self.cell_locator = None

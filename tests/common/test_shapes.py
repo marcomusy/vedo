@@ -134,6 +134,33 @@ def test_torus() -> None:
     assert xb[1] > 3
 
 
+@pytest.mark.parametrize("quads", [False, True])
+@pytest.mark.parametrize("res", [16, (5, 7)])
+def test_torus_is_closed_and_oriented(res, quads) -> None:
+    t = Torus(r1=2, r2=0.5, res=res, quads=quads)
+    # each edge is run through once in each direction by its two faces
+    edges = [(f[i - 1], f[i]) for f in t.cells for i in range(len(f))]
+    assert len(edges) == len(set(edges))
+    assert set(edges) == {(j, i) for i, j in edges}
+    assert t.npoints - len(edges) // 2 + t.ncells == 0
+    assert len(np.unique(t.coordinates.round(5), axis=0)) == t.npoints
+
+    # faces point away from the circle in the middle of the tube
+    v = t.coordinates[np.array(t.cells)]
+    centers = v.mean(axis=1)
+    circle = centers * [1, 1, 0]
+    circle *= 2 / np.linalg.norm(circle, axis=1, keepdims=True)
+    normals = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+    assert ((centers - circle) * normals).sum(axis=1).min() > 0
+
+
+def test_torus_has_smooth_shading() -> None:
+    t = Torus(r1=2, r2=0.5)
+    from_axis = t.coordinates * [1, 1, 0]
+    circle = 2 * from_axis / np.linalg.norm(from_axis, axis=1, keepdims=True)
+    np.testing.assert_allclose(t.pointdata["Normals"], (t.coordinates - circle) / 0.5, atol=0.01)
+
+
 def test_ellipsoid_asphericity_error_fix() -> None:
     rng = np.random.default_rng(42)
     pts = rng.standard_normal((200, 3)) * [1, 2, 3]
@@ -272,6 +299,25 @@ def test_text3d() -> None:
     b = tx.bounds()
     assert b[0] >= 0.9  # xmin close to x=1
     assert tx.txt == "Hello"
+
+
+def test_follow_camera_pivot_moves_with_the_object() -> None:
+    tx = Text3D("Hello", pos=(1, 2, 3), justify="centered").follow_camera()
+    tx.shift(10, 0, 0)
+    assert np.allclose(tx.actor.GetOrigin(), [11, 2, 3])
+
+    # an explicit origin, as set by flagpole(), follows the transformation too
+    fp = Sphere().flagpole("North", point=(0, 0, 1)).scale(0.5, origin=False)
+    assert np.allclose(fp.actor.GetOrigin(), [0, 0, 0.5])
+
+
+def test_flagpole_scale_keeps_attachment_point() -> None:
+    fp = Sphere().flagpole("North", rounded=True)
+    tip = np.array([0, 0, 1])
+    before = fp.vertices.copy()
+    fp.scale(0.4).follow_camera()
+    assert np.allclose(fp.actor.GetOrigin(), tip)
+    assert np.allclose(fp.vertices, tip + 0.4 * (before - tip), atol=1e-7)
 
 
 def test_text3d_missing_default_font_falls_back_to_local(monkeypatch) -> None:

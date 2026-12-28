@@ -16,6 +16,31 @@ from vedo import utils
 from vedo.core.transformations import LinearTransform, NonLinearTransform
 
 
+def _clip_inside_bounds(data, bounds):
+    """Keep the part of the dataset inside `[x0,x1, y0,y1, z0,z1]`."""
+    # Clip each face separately: a box function can be zero at every retained
+    # vertex (e.g. a cone's base and tip), losing the enclosed surface.
+    for axis in range(3):
+        for side in range(2):
+            origin = [0, 0, 0]
+            normal = [0, 0, 0]
+            origin[axis] = bounds[2 * axis + side]
+            normal[axis] = 1 if side == 0 else -1
+            plane = vtki.vtkPlane()
+            plane.SetOrigin(origin)
+            plane.SetNormal(normal)
+
+            clipper = vtki.new("ClipPolyData")
+            clipper.SetInputData(data)
+            clipper.SetClipFunction(plane)
+            clipper.GenerateClippedOutputOff()
+            clipper.GenerateClipScalarsOff()
+            clipper.SetValue(0)
+            clipper.Update()
+            data = clipper.GetOutput()
+    return data
+
+
 class PointCutMixin:
 
     def cut_with_plane(
@@ -146,33 +171,23 @@ class PointCutMixin:
         if isinstance(bounds, vedo.pointcloud.Points):
             bounds = bounds.bounds()
 
-        if utils.is_sequence(bounds[0]):
-            data = self.dataset
-            for bs in bounds:
-                box = vtki.new("Box")
-                box.SetBounds(bs)
-                clipper = vtki.new("ClipPolyData")
-                clipper.SetInputData(data)
-                clipper.SetClipFunction(box)
-                clipper.SetInsideOut(not invert)
-                clipper.GenerateClippedOutputOff()
-                clipper.GenerateClipScalarsOff()
-                clipper.SetValue(0)
-                clipper.Update()
-                data = clipper.GetOutput()
-            self._update(data)
-        else:
+        boxes = bounds if utils.is_sequence(bounds[0]) else [bounds]
+        data = self.dataset
+        for bs in boxes:
+            if not invert:
+                data = _clip_inside_bounds(data, bs)
+                continue
             box = vtki.new("Box")
-            box.SetBounds(bounds)
+            box.SetBounds(bs)
             clipper = vtki.new("ClipPolyData")
-            clipper.SetInputData(self.dataset)
+            clipper.SetInputData(data)
             clipper.SetClipFunction(box)
-            clipper.SetInsideOut(not invert)
             clipper.GenerateClippedOutputOff()
             clipper.GenerateClipScalarsOff()
             clipper.SetValue(0)
             clipper.Update()
-            self._update(clipper.GetOutput())
+            data = clipper.GetOutput()
+        self._update(data)
 
         self.pipeline = utils.OperationNode("cut_with_box", parents=[self])
         return self
@@ -524,7 +539,15 @@ class PointCutMixin:
             clipper.SetInsideOut(not invert)
             clipper.SetValue(0.0)
         clipper.Update()
-        self._update(clipper.GetOutput())
+        cpoly = clipper.GetOutput()
+        if "cell" not in on:
+            # drop the selector's scalars and give back the active ones
+            pdata = cpoly.GetPointData()
+            pdata.RemoveArray("Selection")
+            scalars = self.dataset.GetPointData().GetScalars()
+            if scalars:
+                pdata.SetActiveScalars(scalars.GetName())
+        self._update(cpoly)
 
         self.pipeline = utils.OperationNode("cut_with_pointloop", parents=parents)
         return self
@@ -621,28 +644,7 @@ class PointCutMixin:
                 x0 = x0 + left * dx
             bounds = (x0, x1, y0, y1, z0, z1)
 
-        # Clip each face separately: a box function can be zero at every retained
-        # vertex (e.g. a cone's base and tip), losing the enclosed surface.
-        data = self.dataset
-        for axis in range(3):
-            for side in range(2):
-                origin = [0, 0, 0]
-                normal = [0, 0, 0]
-                origin[axis] = bounds[2 * axis + side]
-                normal[axis] = 1 if side == 0 else -1
-                plane = vtki.vtkPlane()
-                plane.SetOrigin(origin)
-                plane.SetNormal(normal)
-
-                clipper = vtki.new("ClipPolyData")
-                clipper.SetInputData(data)
-                clipper.SetClipFunction(plane)
-                clipper.GenerateClippedOutputOff()
-                clipper.GenerateClipScalarsOff()
-                clipper.SetValue(0)
-                clipper.Update()
-                data = clipper.GetOutput()
-        self._update(data)
+        self._update(_clip_inside_bounds(self.dataset, bounds))
 
         self.pipeline = utils.OperationNode(
             "crop", parents=[self], comment=f"#pts {self.dataset.GetNumberOfPoints()}"

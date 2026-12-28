@@ -4,7 +4,7 @@ from vedo import dataurl, Plotter, Mesh, Axes, Video
 
 # Configure inputs and run the visualization workflow.
 
-msh = Mesh(dataurl + "data/teapot.vtk").normalize()  # .rotate_x(-90)
+msh = Mesh(dataurl + "teapot.vtk").normalize()  # .rotate_x(-90)
 msh.shift(-msh.center_of_mass())
 
 plt = Plotter(bg="beige", bg2="lb", offscreen=False)

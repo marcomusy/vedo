@@ -191,3 +191,22 @@ def test_invalid_font_geometry_is_rejected_before_vtk(tmp_path, simple_font, cha
     with pytest.raises(ValueError):
         read_font(path)
     assert not (tmp_path / "marker").exists()
+
+
+@pytest.mark.parametrize("font, char", [("Calco", "b"), ("Quikhand", "i")])
+def test_extruded_glyph_with_a_slit_is_closed(font, char):
+    text = vedo.Text3D(char, font=font)
+    before = text.ncells
+    for mesh in (text.extrude(0.2), text.extrude_linear(0.2), vedo.Text3D(char, font=font, depth=0.2)):
+        assert mesh.triangulate().clean().is_closed()
+    assert text.ncells == before
+
+
+def test_flat_text_skips_crack_repair(monkeypatch):
+    from vedo.shapes import text3d
+
+    def unexpected_repair(poly):
+        pytest.fail("Flat text should skip crack repair")
+
+    monkeypatch.setattr(text3d, "_close_cracks", unexpected_repair)
+    vedo.Text3D("b", font="Calco").text("i", font="Quikhand")

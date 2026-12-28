@@ -83,31 +83,36 @@ class MeshMetricsMixin:
         self._update(out, reset_locators=False)
         return self
 
+    def _mass_properties(self):
+        """Run vtkMassProperties, which silently ignores non-triangular faces."""
+        data = self.dataset
+        # IsHomogeneous() is the common face size, -1 if mixed, 0 if there are none
+        if data.GetNumberOfStrips() or data.GetPolys().IsHomogeneous() not in (0, 3):
+            triangles = vtki.new("TriangleFilter")
+            triangles.SetInputData(data)
+            triangles.Update()
+            data = triangles.GetOutput()
+        mass = vtki.new("MassProperties")
+        mass.SetGlobalWarningDisplay(0)
+        mass.SetInputData(data)
+        mass.Update()
+        mass.SetGlobalWarningDisplay(1)
+        return mass
+
     def volume(self) -> float:
         """
         Compute the volume occupied by mesh.
-        The mesh must be triangular for this to work.
-        To triangulate a mesh use `mesh.triangulate()`.
+        The mesh must be closed for the result to be meaningful.
+        Polygons and triangle strips are triangulated internally.
         """
-        mass = vtki.new("MassProperties")
-        mass.SetGlobalWarningDisplay(0)
-        mass.SetInputData(self.dataset)
-        mass.Update()
-        mass.SetGlobalWarningDisplay(1)
-        return mass.GetVolume()
+        return self._mass_properties().GetVolume()
 
     def area(self) -> float:
         """
         Compute the surface area of the mesh.
-        The mesh must be triangular for this to work.
-        To triangulate a mesh use `mesh.triangulate()`.
+        Polygons and triangle strips are triangulated internally.
         """
-        mass = vtki.new("MassProperties")
-        mass.SetGlobalWarningDisplay(0)
-        mass.SetInputData(self.dataset)
-        mass.Update()
-        mass.SetGlobalWarningDisplay(1)
-        return mass.GetSurfaceArea()
+        return self._mass_properties().GetSurfaceArea()
 
     def is_closed(self) -> bool:
         """

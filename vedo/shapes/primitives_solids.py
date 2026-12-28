@@ -644,40 +644,29 @@ class Torus(Mesh):
         else:
             res_u, res_v = 3 * res, res
 
+        # vtkParametricFunctionSource repeats the first ring and does not close the seam
+        # https://github.com/marcomusy/vedo/issues/710
+        theta = np.linspace(0, 2.0 * np.pi, res_v, endpoint=False)
+        phi = np.linspace(0, 2.0 * np.pi, res_u, endpoint=False)
+        theta, phi = np.meshgrid(theta, phi)
+        t = r1 + r2 * np.cos(theta)
+        x = t * np.cos(phi)
+        y = t * np.sin(phi)
+        z = r2 * np.sin(theta)
+        pts = np.column_stack((x.ravel(), y.ravel(), z.ravel()))
+
+        ids = np.arange(len(pts)).reshape(res_u, res_v)
+        next_ring = np.roll(ids, -1, axis=0)
+        faces = np.stack(
+            (ids, next_ring, np.roll(next_ring, -1, axis=1), np.roll(ids, -1, axis=1)),
+            axis=-1,
+        ).reshape(-1, 4)
         if quads:
-            # https://github.com/marcomusy/vedo/issues/710
-
-            n = res_v
-            m = res_u
-
-            theta = np.linspace(0, 2.0 * np.pi, n, endpoint=False)
-            phi = np.linspace(0, 2.0 * np.pi, m, endpoint=False)
-            theta, phi = np.meshgrid(theta, phi)
-            t = r1 + r2 * np.cos(theta)
-            x = t * np.cos(phi)
-            y = t * np.sin(phi)
-            z = r2 * np.sin(theta)
-            pts = np.column_stack((x.ravel(), y.ravel(), z.ravel()))
-
-            faces = []
-            for j in range(m):
-                j1n = ((j + 1) % m) * n
-                for i in range(n):
-                    faces.append([i + j * n, (i + 1) % n + j * n, (i + 1) % n + j1n, i + j1n])
-
             super().__init__([pts, faces], c, alpha)
-
         else:
-            rs = vtki.new("ParametricTorus")
-            rs.SetRingRadius(r1)
-            rs.SetCrossSectionRadius(r2)
-            pfs = vtki.new("ParametricFunctionSource")
-            pfs.SetParametricFunction(rs)
-            pfs.SetUResolution(res_u)
-            pfs.SetVResolution(res_v)
-            pfs.Update()
-
-            super().__init__(pfs.GetOutput(), c, alpha)
+            triangles = faces[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3)
+            super().__init__([pts, triangles], c, alpha)
+            self.compute_normals(cells=False)  # smooth shading
 
         self.phong()
         if len(pos) == 2:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
+import os
 from weakref import ref as weak_ref_to
 from typing_extensions import Self
 
@@ -223,8 +224,8 @@ class Assembly(CommonVisual, Actor3DHelper):
         self.transform = LinearTransform()
 
         # Init by filename
-        if len(meshs) == 1 and isinstance(meshs[0], str):
-            filename = vedo.file_io.download(meshs[0], verbose=False)
+        if len(meshs) == 1 and isinstance(meshs[0], (str, os.PathLike)):
+            filename = vedo.file_io.download(os.fspath(meshs[0]), verbose=False)
             data = load_numpy(filename)
             try:
                 # old format with a single object

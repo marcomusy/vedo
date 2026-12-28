@@ -101,9 +101,7 @@ class Animation(Plotter):
         self._lastDuration = duration
         self._lastActs = objs2
 
-        for a in objs2:
-            if a not in self.objects:
-                self.objects.append(a)
+        self.add(objs2)
 
         return objs2, t, duration, rng
 

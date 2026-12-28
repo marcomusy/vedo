@@ -126,6 +126,9 @@ class Text3D(Mesh):
         self.txt = txt
         self.justify = justify
 
+    def _extrusion_input(self):
+        return _close_cracks(self.dataset)
+
     def text(
         self,
         txt=None,
@@ -365,7 +368,7 @@ class Text3D(Mesh):
 
             if depth:
                 extrude = vtki.new("LinearExtrusionFilter")
-                extrude.SetInputData(tpoly)
+                extrude.SetInputData(_close_cracks(tpoly))
                 extrude.SetExtrusionTypeToVectorExtrusion()
                 extrude.SetVector(0, 0, 1)
                 extrude.SetScaleFactor(depth * dy)
@@ -373,3 +376,62 @@ class Text3D(Mesh):
                 tpoly = extrude.GetOutput()
 
         return tpoly
+
+
+def _close_cracks(poly):
+    """Split overlapping boundary edges in triangular glyphs before extrusion."""
+    polys = poly.GetPolys()
+    count = polys.GetNumberOfCells()
+    if not count or count != poly.GetNumberOfCells() or polys.GetMaxCellSize() != 3:
+        return poly
+    ids = utils.vtk2numpy(polys.GetConnectivityArray())
+    if ids.size != 3 * count:
+        return poly
+    faces = ids.reshape(-1, 3).tolist()
+    points = utils.vtk2numpy(poly.GetPoints().GetData()).astype(float)
+    sources = list(range(count))
+
+    # Closing one slit can expose another. Only compare adjacent boundary edges.
+    while True:
+        edges = {(f[k - 1], f[k]): n for n, f in enumerate(faces) for k in range(3)}
+        outgoing = {}
+        for a, b in edges:
+            if (b, a) not in edges:
+                outgoing.setdefault(a, []).append(b)
+
+        corners = ((a, v, b) for a in outgoing for v in outgoing[a] for b in outgoing.get(v, ()))
+        for a, v, b in corners:
+            va, vb = points[a] - points[v], points[b] - points[v]
+            aa, bb = va @ va, vb @ vb
+            dot = va @ vb
+            if dot <= 0 or aa == bb or abs(aa * bb - dot * dot) > 1e-12 * aa * bb:
+                continue
+            # Split the longer edge at the shorter edge's endpoint.
+            i, j, m = (a, v, b) if aa > bb else (v, b, a)
+            n = edges[i, j]
+            x = next(k for k in faces[n] if k not in (i, j))
+            if x == m:
+                continue
+            faces[n] = [i, m, x]
+            faces.append([m, j, x])
+            sources.append(sources[n])
+            break
+        else:
+            break
+
+    if len(faces) == count:
+        return poly
+    result = vtki.vtkPolyData()
+    result.ShallowCopy(poly)
+    cells = vtki.vtkCellArray()
+    for face in faces:
+        cells.InsertNextCell(3, face)
+    result.SetPolys(cells)
+    original = poly.GetCellData()
+    if original.GetNumberOfArrays():
+        data = result.GetCellData()
+        data.Initialize()
+        data.CopyAllocate(original, len(faces))
+        for target, source in enumerate(sources):
+            data.CopyData(original, source, target)
+    return result

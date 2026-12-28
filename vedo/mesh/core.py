@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
+from collections import Counter
 from collections.abc import MutableSequence
 from typing import Any
 from typing_extensions import Self
@@ -510,6 +511,9 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         Join line segments into contiguous lines.
         Useful to call with `triangulate()` method.
 
+        Lines that branch, or loops that meet in a point, can be returned
+        as more than one line. Isolated single segments are skipped.
+
         Returns:
             list of `shapes.Lines`
 
@@ -525,7 +529,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         """
         tol0 = tol
         vlines = []
-        for _ipiece, outline in enumerate(self.split(must_share_edge=False)):
+        for outline in self.split(must_share_edge=False):
             outline.clean()
             pts = outline.coordinates
             if len(pts) < 3:
@@ -556,63 +560,64 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 rev[k1].append((i, line))
 
             consumed: set = set()
-            k = 0
-            joinedpts = [pts[k]]
 
-            for _ in range(len(lines)):
-                pk = pts[k]
-                cur_key = pt_keys[k]
+            # Start open lines from one of their ends, then go on with the closed loops.
+            # In this order every segment is used, also where loops meet in a point.
+            counts = Counter(pt_keys[k] for line in lines for k in (line[0], line[-1]))
+            starts = [k for line in lines for k in (line[0], line[-1]) if counts[pt_keys[k]] % 2]
+            starts += [line[0] for line in lines]
 
-                # Merge fwd and rev candidates for this key, deduplicate, then sort by
-                # original segment index.  This reproduces the original's linear-scan
-                # order: for each segment (lowest index first) try the forward direction
-                # first, then reverse — matching the original's exact traversal at
-                # T-junctions and near-duplicate junction points.
-                seen_cands: set = set()
-                candidates = []
-                for orig_i, line in fwd.get(cur_key, []) + rev.get(cur_key, []):
-                    if orig_i not in consumed and orig_i not in seen_cands:
-                        seen_cands.add(orig_i)
-                        candidates.append((orig_i, line))
-                candidates.sort(key=lambda x: x[0])
+            for k in starts:
+                joinedpts = [pts[k]]
 
-                found = False
-                for orig_i, line in candidates:
-                    if np.linalg.norm(pts[line[0]] - pk) < tol:
-                        consumed.add(orig_i)
-                        for m in range(1, len(line)):
-                            joinedpts.append(pts[line[m]])
-                        k = line[-1]
-                        found = True
+                for _ in range(len(lines)):
+                    pk = pts[k]
+                    cur_key = pt_keys[k]
+
+                    # Merge fwd and rev candidates for this key, deduplicate, then sort by
+                    # original segment index.  This reproduces the original's linear-scan
+                    # order: for each segment (lowest index first) try the forward direction
+                    # first, then reverse — matching the original's exact traversal at
+                    # T-junctions and near-duplicate junction points.
+                    seen_cands: set = set()
+                    candidates = []
+                    for orig_i, line in fwd.get(cur_key, []) + rev.get(cur_key, []):
+                        if orig_i not in consumed and orig_i not in seen_cands:
+                            seen_cands.add(orig_i)
+                            candidates.append((orig_i, line))
+                    candidates.sort(key=lambda x: x[0])
+
+                    found = False
+                    for orig_i, line in candidates:
+                        if np.linalg.norm(pts[line[0]] - pk) < tol:
+                            consumed.add(orig_i)
+                            for m in range(1, len(line)):
+                                joinedpts.append(pts[line[m]])
+                            k = line[-1]
+                            found = True
+                            break
+                        if np.linalg.norm(pts[line[-1]] - pk) < tol:
+                            consumed.add(orig_i)
+                            for m in reversed(range(0, len(line) - 1)):
+                                joinedpts.append(pts[line[m]])
+                            k = line[0]
+                            found = True
+                            break
+
+                    if not found:
                         break
-                    if np.linalg.norm(pts[line[-1]] - pk) < tol:
-                        consumed.add(orig_i)
-                        for m in reversed(range(0, len(line) - 1)):
-                            joinedpts.append(pts[line[m]])
-                        k = line[0]
-                        found = True
-                        break
 
-                if not found:
-                    remaining = len(lines) - len(consumed)
-                    if remaining > 0:
-                        vedo.logger.warning(
-                            f"join_segments: piece {_ipiece} has {remaining} "
-                            "unjoined segment(s) — possible gap or topology issue"
-                        )
-                    break
-
-            if len(joinedpts) > 1:
-                newline = vedo.shapes.Line(joinedpts, closed=closed)
-                newline.clean()
-                newline.actor.SetProperty(self.properties)
-                newline.properties = self.properties
-                newline.pipeline = OperationNode(
-                    "join_segments",
-                    parents=[self],
-                    comment=f"#pts {newline.dataset.GetNumberOfPoints()}",
-                )
-                vlines.append(newline)
+                if len(joinedpts) > 1 and np.ptp(joinedpts, axis=0).max() > tol:
+                    newline = vedo.shapes.Line(joinedpts, closed=closed)
+                    newline.clean()
+                    newline.actor.SetProperty(self.properties)
+                    newline.properties = self.properties
+                    newline.pipeline = OperationNode(
+                        "join_segments",
+                        parents=[self],
+                        comment=f"#pts {newline.dataset.GetNumberOfPoints()}",
+                    )
+                    vlines.append(newline)
 
         return vlines
 
@@ -1173,6 +1178,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             self.dataset.DeleteCell(cid)
         self.dataset.RemoveDeletedCells()
         self.dataset.Modified()
+        self.cell_locator = None
+        self.line_locator = None
         self.mapper.Modified()
         self.pipeline = OperationNode(
             "delete_cells",
@@ -1201,6 +1208,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
 
         self.dataset.RemoveDeletedCells()
         self.dataset.Modified()
+        self.cell_locator = None
+        self.line_locator = None
         self.pipeline = OperationNode("delete_cells_by_point_index", parents=[self])
         return self
 
@@ -1324,11 +1333,20 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         """
         Adjust mesh point positions using the so-called "Windowed Sinc" method.
 
+        This is a low-pass filter applied to the positions of the vertices:
+        fine details such as noise or the staircase steps of an isosurface are
+        attenuated, while the large-scale shape is mostly preserved.
+        See [vtkWindowedSincPolyDataFilter](https://vtk.org/doc/nightly/html/classvtkWindowedSincPolyDataFilter.html).
+
         Args:
             niter (int):
                 number of iterations.
+                It is the degree of the polynomial that approximates the filter,
+                10 to 20 is usually enough.
             pass_band (float):
-                set the pass_band value for the windowed sinc filter.
+                cut-off frequency of the low-pass filter, a number between 0 and 2.
+                Lower values give stronger smoothing,
+                a value of 2 leaves the mesh practically unchanged.
             edge_angle (float):
                 edge angle to control smoothing along edges (either interior or boundary).
             feature_angle (float):
@@ -1885,6 +1903,9 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         msh.name = "IsoLines"
         return msh
 
+    def _extrusion_input(self):
+        return self.dataset
+
     def extrude(
         self, zshift=1.0, direction=(), rotation=0.0, dr=0.0, cap=True, res=1
     ) -> Self:
@@ -1932,7 +1953,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             ![](https://vedo.embl.es/images/basic/extrude.png)
         """
         rf = vtki.new("RotationalExtrusionFilter")
-        rf.SetInputData(self.dataset)  # must not be transformed
+        rf.SetInputData(self._extrusion_input())  # must not be transformed
         rf.SetResolution(res)
         rf.SetCapping(cap)
         rf.SetAngle(rotation)
@@ -1986,7 +2007,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             - [extrude2.py](https://github.com/marcomusy/vedo/tree/master/examples/basic/extrude2.py)
         """
         lf = vtki.new("LinearExtrusionFilter")
-        lf.SetInputData(self.dataset)  # must not be transformed
+        lf.SetInputData(self._extrusion_input())  # must not be transformed
         lf.SetCapping(cap)
         lf.SetScaleFactor(shift)
 
@@ -2088,7 +2109,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             raise ValueError("direction must have 3 components")
 
         trimmer = vtki.new("TrimmedExtrusionFilter")
-        trimmer.SetInputData(self.dataset)
+        trimmer.SetInputData(self._extrusion_input())
         trimmer.SetCapping(cap)
         trimmer.SetExtrusionDirection(direction)
         trimmer.SetTrimSurfaceData(surface.dataset)
@@ -2258,8 +2279,8 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         else:
             raise ValueError(f"Unknown method={method}")
 
-        poly1 = self.compute_normals().dataset
-        poly2 = mesh2.compute_normals().dataset
+        poly1 = self.clone().compute_normals().dataset
+        poly2 = mesh2.clone().compute_normals().dataset
 
         if operation.lower() in ("plus", "+"):
             bf.SetOperationToUnion()
@@ -2344,6 +2365,10 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                     f"intersect_with_line: Points object must have exactly 2 points, got {len(coords)}"
                 )
             p0, p1 = coords[0], coords[1]
+
+        if not self.ncells:  # vtkOBBTree would crash
+            pts = np.zeros((0, 3))
+            return (pts, np.zeros(0, dtype=np.uint32)) if return_ids else pts
 
         p0 = np.asarray(p0, dtype=float)
         p1 = np.asarray(p1, dtype=float)

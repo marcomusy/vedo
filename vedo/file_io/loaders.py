@@ -507,16 +507,12 @@ def loadOFF(filename: str | os.PathLike) -> Mesh:
     NumberOfVertices = 0
     i = -1
     for text in lines:
-        if len(text) == 0:
-            continue
-        if text == "\n":
-            continue
-        if "#" in text:
-            continue
-        if "OFF" in text:
+        ts = text.split("#")[0].split()
+        if ts and ts[0].endswith("OFF"):
+            ts = ts[1:]  # the counts may follow the header keyword
+        if not ts:
             continue
 
-        ts = text.split()
         n = len(ts)
 
         if not NumberOfVertices and n > 1:
@@ -524,13 +520,15 @@ def loadOFF(filename: str | os.PathLike) -> Mesh:
             continue
         i += 1
 
-        if i < NumberOfVertices and n == 3:
+        if i < NumberOfVertices and n > 2:
+            # normals and colors may follow the coordinates
             x, y, z = float(ts[0]), float(ts[1]), float(ts[2])
             vertices.append([x, y, z])
 
         ids = []
         if NumberOfVertices <= i < (NumberOfVertices + NumberOfFaces + 1) and n > 2:
-            ids += [int(xx) for xx in ts[1:]]
+            # a color may follow the vertex indices
+            ids += [int(xx) for xx in ts[1 : int(ts[0]) + 1]]
             faces.append(ids)
 
     return Mesh(utils.buildPolyData(vertices, faces))

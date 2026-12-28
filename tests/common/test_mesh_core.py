@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import vtk
 
-from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Sphere, Volume, merge, transformations, vtk_version
+from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Pyramid, Sphere, Volume, merge, transformations, vtk_version
 
 
 @pytest.mark.parametrize("p0,p1,expected_y", [
@@ -138,6 +138,16 @@ def test_intersect_with_line_tolerance_changes() -> None:
     assert mesh.intersect_with_line(p0, p1, tol=1e-8).shape == (0, 3)
 
 
+def test_intersect_with_line_of_empty_mesh() -> None:
+    nothing_left = Sphere().cut_with_plane(origin=(0, 0, 5), normal=(0, 0, 1))
+    assert nothing_left.ncells == 0
+    assert nothing_left.intersect_with_line([0, 0, -2], [0, 0, 2]).shape == (0, 3)
+
+    points, ids = nothing_left.intersect_with_line([0, 0, -2], [0, 0, 2], return_ids=True)
+    assert points.shape == (0, 3)
+    assert ids.shape == (0,)
+
+
 def test_intersect_with_line_points_input_and_mesh_update() -> None:
     sphere = Sphere(r=400, res=48)
     segment = Points([[0, 0, 0], [0, 800, 0]])
@@ -150,6 +160,20 @@ def test_intersect_with_line_points_input_and_mesh_update() -> None:
     np.testing.assert_allclose(
         sphere.intersect_with_line(segment), [[0, 499.7766, 0]], atol=1e-3,
     )
+
+
+@pytest.mark.parametrize("delete", ["delete_cells", "delete_cells_by_point_index"])
+def test_intersect_with_line_after_deleting_cells(delete) -> None:
+    mesh = Grid(res=(100, 1)).triangulate()  # x from -0.5 to 0.5
+    left = [-0.403, 0.1, -1], [-0.403, 0.1, 1]
+    center = [0.003, 0.1, -1], [0.003, 0.1, 1]
+    assert len(mesh.intersect_with_line(*left)) == 1
+
+    where = mesh.cell_centers() if delete == "delete_cells" else mesh
+    getattr(mesh, delete)(np.flatnonzero(where.coordinates[:, 0] < -0.25))
+
+    assert len(mesh.intersect_with_line(*left)) == 0
+    assert len(mesh.intersect_with_line(*center)) == 1
 
 
 def test_lazy_vertex_normals_match_explicit_compute() -> None:
@@ -172,6 +196,23 @@ def test_lazy_vertex_normals_for_point_mesh() -> None:
 
     assert mesh.vertex_normals.shape == points.shape
     assert np.isfinite(mesh.vertex_normals).all()
+
+
+def test_join_segments_uses_every_segment() -> None:
+    # an open line, its first segment is in the middle
+    half = Sphere(res=30).cut_with_plane(origin=(0, 0, 0.1), normal=(0, 0, 1))
+    cut = half.intersect_with_plane(origin=(0.01, 0, 0), normal=(1, 0, 0))
+    p = cut.coordinates[np.array(cut.lines)]
+    lines = cut.join_segments(closed=False)
+    assert len(lines) == 1
+    assert lines[0].npoints == cut.clone().clean().npoints
+    assert lines[0].length() == pytest.approx(np.linalg.norm(p[:, 1] - p[:, 0], axis=1).sum())
+
+    # two squares that meet in a corner
+    pts = [(0, 0), (1, 0), (1, 1), (0, 1), (2, 1), (2, 2), (1, 2)]
+    squares = Mesh([pts, [(0, 1, 2, 3), (2, 4, 5, 6)]])
+    lines = squares.boundaries().join_segments()
+    assert [line.length() for line in lines] == pytest.approx([4, 4])
 
 
 @pytest.mark.parametrize("position", [(0, 0, 0), (10, 20, 30)])
@@ -205,6 +246,23 @@ def test_crop_explicit_bounds_on_translated_mesh() -> None:
     assert cube.ncells > 0
     np.testing.assert_allclose(cube.bounds(), bounds, atol=1e-6)
     assert cube.triangulate().area() == pytest.approx(2 * 0.75 * 1.25)
+
+
+@pytest.mark.parametrize("bounds,area", [
+    ([-1, 1, -1, 1, -1, 1], 24),  # the cube's own bounds
+    ([-1, 2, -2, 2, -2, 2], 24),  # one face on a box plane
+    ([0, 2, 0, 2, 0, 2], 3),  # three unit squares around one corner
+])
+def test_cut_with_box_keeps_faces_on_the_box(bounds, area) -> None:
+    cube = Cube(side=2).cut_with_box(bounds)
+
+    assert cube.triangulate().area() == pytest.approx(area)
+
+
+def test_cut_with_box_has_sharp_corners() -> None:
+    grid = Grid(s=(4, 4), res=(10, 10)).cut_with_box([-1, 1, -1, 1, -1, 1])
+
+    assert grid.triangulate().area() == pytest.approx(4)
 
 
 def test_surface_and_volume_regressions() -> None:
@@ -318,7 +376,7 @@ def test_surface_and_volume_regressions() -> None:
     )
 
     in_bounds = sphere.find_cells_in_bounds(xbounds=(-0.5, 0.5))
-    assert len(in_bounds) == 1576
+    assert len(in_bounds) == 1404
 
     transformed_sphere = Sphere().apply_transform(cone.clone().pos(35, 67, 87).transform)
     assert np.allclose(transformed_sphere.center_of_mass(), (35, 67, 87), atol=0.001)
@@ -378,6 +436,27 @@ def test_surface_and_volume_regressions() -> None:
     assert np.allclose(coords, [5, 2, 3], atol=0.001)
 
 
+def test_volume_and_area_of_non_triangular_faces() -> None:
+    box = Box(length=2, width=3, height=4)
+    assert box.volume() == pytest.approx(24)
+    assert box.area() == pytest.approx(52)
+    assert box.ncells == 6  # the input mesh is not triangulated
+
+    # square pyramid: quad base of side sqrt(2), height 1
+    pyramid = Pyramid(s=1, height=1)
+    assert pyramid.volume() == pytest.approx(2 / 3)
+    assert pyramid.area() == pytest.approx(2 + 2 * np.sqrt(3))
+
+    assert merge(Grid(res=(2, 2)), Box().triangulate()).area() == pytest.approx(7)
+
+    stripper = vtk.vtkStripper()
+    stripper.SetInputData(Cube(side=2).triangulate().dataset)
+    stripper.Update()
+    strips = Mesh(stripper.GetOutput())
+    assert strips.volume() == pytest.approx(8)
+    assert strips.area() == pytest.approx(24)
+
+
 def test_merge_accepts_raw_vtk_polydata() -> None:
     # Issue #1239: merge() accepts raw vtkPolyData inputs (no vedo `.dataset`
     # attribute) through its AppendPolyData fallback, but crashed with
@@ -432,3 +511,34 @@ def test_geodesic_on_quad_mesh() -> None:
 
     assert (ids[0], ids[-1]) == (0, grid.npoints - 1)
     np.testing.assert_allclose(path.coordinates, grid.coordinates[ids])
+
+
+@pytest.mark.parametrize("method", [0, 1])
+def test_boolean_does_not_mutate_input_normals(method: int) -> None:
+    # Part of #1174: boolean() must not add normals to input meshes in place,
+    # which causes VTK to switch meshes without prior point normals from flat
+    # to smooth Phong shading.
+    a = Pyramid(pos=(0, 0, 0)).triangulate()
+    b = Pyramid(pos=(0.3, 0.3, 0.2)).triangulate()
+    a_interp = a.properties.GetInterpolation()
+    b_interp = b.properties.GetInterpolation()
+    a_mtime = a.dataset.GetMTime()
+    b_mtime = b.dataset.GetMTime()
+
+    assert a.dataset.GetPointData().GetNormals() is None
+    assert a.dataset.GetCellData().GetNormals() is None
+    assert b.dataset.GetPointData().GetNormals() is None
+    assert b.dataset.GetCellData().GetNormals() is None
+
+    result = a.boolean("plus", b, method=method)
+
+    assert result.npoints > 0
+    assert result.ncells > 0
+    assert a.dataset.GetPointData().GetNormals() is None
+    assert a.dataset.GetCellData().GetNormals() is None
+    assert b.dataset.GetPointData().GetNormals() is None
+    assert b.dataset.GetCellData().GetNormals() is None
+    assert a.properties.GetInterpolation() == a_interp
+    assert b.properties.GetInterpolation() == b_interp
+    assert a.dataset.GetMTime() == a_mtime
+    assert b.dataset.GetMTime() == b_mtime

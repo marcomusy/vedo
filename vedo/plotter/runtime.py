@@ -712,7 +712,6 @@ class Plotter:
 
         if self.renderers:
             self.renderer = self.renderers[0]
-            self.camera.SetParallelProjection(vedo.settings.use_parallel_projection)
 
         #########################################################
         if self.qt_widget or self.wx_widget:
@@ -724,6 +723,7 @@ class Plotter:
 
         #########################################################
         for r in self.renderers:
+            r.GetActiveCamera().SetParallelProjection(vedo.settings.use_parallel_projection)
             self.window.AddRenderer(r)
             _apply_gradient_mode(r)
 
@@ -1931,7 +1931,6 @@ class Plotter:
         pd.SetPoints(ppoints)
         pd.SetLines(lines)
 
-        wsx, wsy = self.window.GetSize()
         if not self.camera.GetParallelProjection():
             vedo.logger.warning(
                 "add_scale_indicator called with use_parallel_projection OFF. Skip."
@@ -1943,7 +1942,6 @@ class Plotter:
         tf = vtki.new("TransformFilter")
         tf.SetInputConnection(rlabel.GetOutputPort())
         t = vtki.vtkTransform()
-        t.Scale(s * wsy / wsx, s, 1)
         tf.SetTransform(t)
 
         app = vtki.new("AppendPolyData")
@@ -1953,7 +1951,7 @@ class Plotter:
         mapper = vtki.new("PolyDataMapper2D")
         mapper.SetInputConnection(app.GetOutputPort())
         cs = vtki.vtkCoordinate()
-        cs.SetCoordinateSystem(1)
+        cs.SetCoordinateSystem(3)
         mapper.SetTransformCoordinate(cs)
 
         fractor = vedo.visual.Actor2D()
@@ -1966,20 +1964,33 @@ class Plotter:
         fractor.GetProperty().SetLineWidth(lw)
         fractor.GetProperty().SetDisplayLocationToForeground()
 
-        def sifunc(iren, ev):
-            wsx, wsy = self.window.GetSize()
-            ps = self.camera.GetParallelScale()
-            newtxt = utils.precision(ps / wsy * wsx * length * dd, 3)
+        last_aspect = None
+
+        def sifunc(ren, ev):
+            nonlocal last_aspect
+            rsx, rsy = ren.GetSize()
+            if rsx <= 0 or rsy <= 0:
+                return
+
+            # Keep glyph proportions in normalized viewport coordinates.
+            aspect = rsy / rsx
+            if aspect != last_aspect:
+                t.Identity()
+                t.Scale(s * aspect, s, 1)
+                last_aspect = aspect
+
+            # the parallel scale is half of the height of the renderer
+            ps = ren.GetActiveCamera().GetParallelScale()
+            newtxt = utils.precision(2 * ps / rsy * rsx * dd, 3)
             if units:
                 newtxt += " " + units
             if rlabel.GetText() != newtxt:
                 rlabel.SetText(newtxt)
 
         self.renderer.AddActor(fractor)
-        self.interactor.AddObserver("MouseWheelBackwardEvent", sifunc)
-        self.interactor.AddObserver("MouseWheelForwardEvent", sifunc)
-        self.interactor.AddObserver("InteractionEvent", sifunc)
-        sifunc(0, 0)
+        # update the label before each render
+        self.renderer.AddObserver("StartEvent", sifunc)
+        sifunc(self.renderer, "")
         return fractor
 
     def _scan_input_return_acts(self, objs) -> Any:
@@ -2365,7 +2376,10 @@ class Plotter:
                 sz = np.linalg.norm(sz)
                 self.camera.SetViewUp(viewup)
                 cpos = np.cross([0, 1, 0], viewup)
-                self.camera.SetPosition(cm - 2 * sz * cpos)
+                length = np.linalg.norm(cpos)
+                if length <= 1e-6 * np.linalg.norm(viewup):  # viewup along y
+                    cpos, length = np.array([0, 0, -1]), 1  # look from +z
+                self.camera.SetPosition(cm - 2 * sz * cpos / length)
 
         self.renderer.ResetCameraClippingRange()
 

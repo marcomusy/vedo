@@ -21,10 +21,10 @@ __all__ = ["CommonAlgorithms"]
 class CommonAlgorithms:
     """Common algorithms."""
 
-    def _ensure_cell_locator(self):
-        """Build and cache a cell locator for the current dataset if missing."""
-        if not self.cell_locator:
-            self.cell_locator = vtki.new("CellTreeLocator")
+    def _ensure_cell_locator(self, name="StaticCellLocator"):
+        """Build and cache a cell locator of the given type for the current dataset."""
+        if not self.cell_locator or not self.cell_locator.IsA("vtk" + name):
+            self.cell_locator = vtki.new(name)
             self.cell_locator.SetDataSet(self.dataset)
             self.cell_locator.BuildLocator()
         return self.cell_locator
@@ -399,7 +399,9 @@ class CommonAlgorithms:
                 bnds[5] = zbounds[1]
 
         cell_ids = vtki.vtkIdList()
-        self._ensure_cell_locator().FindCellsWithinBounds(bnds, cell_ids)
+        # the static locator would also return cells which are only close to the bounds
+        locator = self._ensure_cell_locator("CellTreeLocator")
+        locator.FindCellsWithinBounds(bnds, cell_ids)
         return self._vtk_idlist_to_numpy(cell_ids)
 
     def find_cells_along_line(self, p0, p1, tol=0.001) -> np.ndarray:

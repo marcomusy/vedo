@@ -3,56 +3,90 @@
 All notable changes to the project will be documented in this file.
 
 ===================================================================================
-# Version 2026.6.3+dev04
+# Development Version
 
 ## Changes and Fixes
 
 - Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
   The coordinates are now found by field name instead of always reading the first three columns.
+- Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
+  (read as extra vertex indices). Comments after the data and counts on the header line are also accepted.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.
+- Fix `closest_point()` returning the origin after `find_cells_along_line()`, `find_cells_along_plane()`
+  finding nothing, and `find_cells_in_bounds()` finding too many cells after `closest_point()`.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
+- `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,
+  which were silently skipped (issue #1171).
 - Fix `Volume.slab()` after `crop()` or `pad()`: it combined the wrong slices or crashed.
   `slab_bounding_box` now matches the bounds of the volume.
 - Fix `utils.triangle_solver()` returning impossible triangles with a negative or zero side
   when given two sides and the angle opposite to one of them.
+- Fix `cut_with_box()` dropping the faces lying on the box and cutting off the corners of the box (issue #920).
 - Fix `utils.closest()` returning the distances to all the points instead of to the closest ones,
   unless `use_tree` was set.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.
+- Fix `reconstruct_surface()` returning an empty mesh for points lying in an x, y or z plane (issue #953).
 - Fix `densify()` adding a spurious point at the origin at each iteration, plus further points
   between the origin and the cloud when `niter` > 1 (issue #1114).
+- Fix `intersect_with_line()` on an empty mesh, which ended Python with a segmentation fault.
 - Fix `reorient()` on `Assembly` and `Image`: it rotated around the wrong axis, and any
   later `pos()`, `shift()`, `rotate_*()` or `scale()` discarded the new orientation.
+- `rotate_x()`, `rotate_y()` and `rotate_z()` of `Assembly` and `Image` accept `rad` and `around`,
+  like those of the meshes (issue #707).
 - `Plotter.show()` added the global axes to the last created plotter instead of
   the one being shown, so an earlier plotter lost its axes (issue #1201).
+- Fix `intersect_with_line()` missing hits or crashing after `delete_cells()` or
+  `delete_cells_by_point_index()`, which kept the search trees of the old cells.
 - Buttons were also pressed by the picks made for hover legends and mouse callbacks,
   so moving the mouse over a button pressed it and one click pressed it several times (issues #995 and #1034).
 - `make_bands()` returned an empty array when all input values are equal
   (or the input has a single element) instead of one value per input.
 - `transform_point()` and `move()` of a single point in `LinearTransform` and
   `NonLinearTransform` no longer round the result to single precision.
+- Fix `join_segments()` returning only a part of open lines, and of outlines that touch themselves
+  in a point (issue #1238).
 - `Line.reverse()`, and so `Line.mirror()`, moved the points but not their point data, leaving
   scalars and colors on the wrong points.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
+- `Torus()` is now a closed surface, without repeated points and overlapping triangles along the seam.
+  The faces of `Torus(quads=True)` point outwards (issue #710).
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
+- Fix `Animation.play()` showing and recording an empty scene: the objects were never added
+  to the renderer (issue #498).
 - Fix viewport-specific clearing and finalize offscreen render windows on close.
+- Fix the number shown by `add_scale_indicator()` for any `length` and before the first mouse event,
+  and its position in windows with several renderers (issue #260).
+- `add_scale_indicator()` now preserves label proportions when resizing a viewport
+  and resumes updating when a collapsed viewport is restored.
+- Apply `settings.use_parallel_projection` to every renderer, including independent
+  cameras with `sharecam=False`. See `examples/basic/scale_indicator.py`.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
+- Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
+  so nothing was visible (issue #151).
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
 - `clone()` of a `Volume`, `RectilinearGrid`, `StructuredGrid` or `ExplicitStructuredGrid` shared the data
   arrays with the original, so editing the clone's voxels or point data changed both.
+- `TetMesh`, `UnstructuredGrid`, `StructuredGrid`, `RectilinearGrid`, `Assembly`, `LinearTransform`,
+  `NonLinearTransform` and `texture()` accept `pathlib.Path` file names (issue #1169).
 - Return a nonzero CLI status when conversion fails, and support BYU and VTS output.
 - Fix `pie_chart()` raising `IndexError` when given a single fraction.
+- `cut_with_point_loop()` left its helper array `Selection` as the active point scalars,
+  so the mesh was drawn with the wrong colors (issue #890).
 - Fix `cut_with_line()` returning the mesh uncut, and do not modify the input list.
+- The pivot of `follow_camera()` now moves with the object (issue #1037).
 - Return "inf"/"-inf" from `utils.precision` for infinite values instead of raising `OverflowError`, e.g. when printing a mesh with an `inf` in a point-data array.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject
   malformed cell counts and invalid vertex indices with a clear CLI message.
+- Fix `pointcolors[i] = color` being drawn only the first time (issue #908).
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
+- `LegendBox` accepts `(label, color)` pairs as entries (issue #829).
 - Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
 - Fix `fit_line()`, `fit_circle()`, `fit_plane()` and `fit_sphere()` returning wrong results for point
   clouds far from the origin, by computing in double precision (`fit_sphere()` also centers the data).
@@ -60,6 +94,7 @@ All notable changes to the project will be documented in this file.
 - Export NumPy scenes, including the `E` shortcut, using versioned JSON metadata
   and pickle-free arrays. Newly saved `.npy`/`.npz` scenes load without enabling
   unsafe pickle compatibility; legacy scenes retain the explicit opt-in.
+- Fix RGB colors of `Points` and `Mesh` in the k3d backend (issues #198 and #839).
 - Disable implicit pickle loading of NumPy scenes, assemblies, and custom 3D
   fonts (security issue #1319). Trusted legacy files require the explicit
   `VEDO_ALLOW_UNSAFE_PICKLE=1` environment variable, with a warning on first use.
@@ -84,6 +119,7 @@ All notable changes to the project will be documented in this file.
 ## New/Revised Examples
 ```
 examples/animation/hessian_demo.py
+examples/basic/scale_indicator.py
 ```
 
 

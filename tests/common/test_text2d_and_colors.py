@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from vedo import Text2D
+from vedo import LegendBox, Sphere, Text2D
 import vedo.colors as colors_module
 from vedo.colors import build_palette, get_color, color_map
 
@@ -69,6 +69,24 @@ def test_text2d_background_returns_self() -> None:
     t = Text2D("hi")
     result = t.background("white")
     assert result is t
+
+
+def test_legend_box_accepts_label_color_pairs() -> None:
+    sphere = Sphere().legend("whole mesh")
+    box = LegendBox([sphere, ("cool faces", "green"), ("ugly faces", (1, 0, 0))])
+
+    assert box.GetNumberOfEntries() == 3
+    assert [box.GetEntryString(i) for i in range(3)] == [
+        "whole mesh",
+        "cool faces",
+        "ugly faces",
+    ]
+    assert np.allclose(box.GetEntryColor(1), get_color("green"))
+    assert np.allclose(box.GetEntryColor(2), (1, 0, 0))
+    # pairs have no object, so they get a symbol of their own
+    assert box.GetEntrySymbol(1).GetNumberOfCells() > 0
+    # a color named by the user is kept, also when it is white
+    assert np.allclose(LegendBox([("a", "white")]).GetEntryColor(0), (1, 1, 1))
 
 
 # ── colors.get_color ──────────────────────────────────────────────────────────

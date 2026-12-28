@@ -417,7 +417,8 @@ class PointAnalyzeMixin:
             ########
 
         else:
-            if not self.cell_locator:
+            # find_cells_in_bounds() caches a locator that cannot find the closest point
+            if not self.cell_locator or self.cell_locator.IsA("vtkCellTreeLocator"):
                 poly = self.dataset
 
                 # As per Miquel example with limbs the vtkStaticCellLocator doesnt work !!

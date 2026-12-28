@@ -820,19 +820,35 @@ class Actor3DHelper:
         self.pos(p[0], p[1], val)
         return self
 
-    def rotate_x(self, angle) -> Self:
-        """Rotate object around x axis."""
-        LT = vedo.LinearTransform().rotate_x(angle)
+    def _pivot(self, around):
+        """Convert a point to the frame of the transform, which is centered at `origin()`."""
+        return None if around is None else np.asarray(around) - self.origin()
+
+    def rotate_x(self, angle, rad=False, around=None) -> Self:
+        """
+        Rotate object around x axis. If angle is in radians set `rad=True`.
+
+        Use `around` to define a pivoting point. The default is `origin()`.
+        """
+        LT = vedo.LinearTransform().rotate_x(angle, rad, self._pivot(around))
         return self.apply_transform(LT)
 
-    def rotate_y(self, angle) -> Self:
-        """Rotate object around y axis."""
-        LT = vedo.LinearTransform().rotate_y(angle)
+    def rotate_y(self, angle, rad=False, around=None) -> Self:
+        """
+        Rotate object around y axis. If angle is in radians set `rad=True`.
+
+        Use `around` to define a pivoting point. The default is `origin()`.
+        """
+        LT = vedo.LinearTransform().rotate_y(angle, rad, self._pivot(around))
         return self.apply_transform(LT)
 
-    def rotate_z(self, angle) -> Self:
-        """Rotate object around z axis."""
-        LT = vedo.LinearTransform().rotate_z(angle)
+    def rotate_z(self, angle, rad=False, around=None) -> Self:
+        """
+        Rotate object around z axis. If angle is in radians set `rad=True`.
+
+        Use `around` to define a pivoting point. The default is `origin()`.
+        """
+        LT = vedo.LinearTransform().rotate_z(angle, rad, self._pivot(around))
         return self.apply_transform(LT)
 
     def reorient(self, old_axis, new_axis, rotation=0, rad=False) -> Self:
@@ -1319,6 +1335,8 @@ class PointsVisual(
                 arr = utils.vtk2numpy(cols)
             self.pointdata["PointsRGBA"] = arr
         self.pointdata.select("PointsRGBA")
+        # the caller can write into the returned array, so upload it again at next render
+        self.dataset.GetPointData().GetArray("PointsRGBA").Modified()
         return self.pointdata["PointsRGBA"]
 
     @pointcolors.setter

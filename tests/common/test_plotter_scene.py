@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import vedo.vtkclasses as vtki
-from vedo import Arrows, Cone, Cube, Plotter, Sphere, Text2D
+from vedo import Arrows, Cone, Cube, Plotter, Sphere, Text2D, settings
 
 
 def test_plotter_scene_object_lookup() -> None:
@@ -31,6 +31,19 @@ def test_plotter_scene_object_lookup() -> None:
     assert arrows not in pickable_meshes
     assert sphere in all_meshes
     assert arrows in all_meshes
+
+
+@pytest.mark.parametrize("viewup", [(0, 1, 0), (0, -1, 0), (0.01, 1, 0), (0, 0, 10)])
+def test_show_viewup_vector_keeps_the_camera_away_from_the_scene(viewup) -> None:
+    plt = Plotter(offscreen=True)
+    plt.show(Cube(), viewup=viewup)  # side 1, centered at the origin
+    position = np.array(plt.camera.GetPosition())
+    plt.close()
+
+    diagonal = np.sqrt(3)
+    np.testing.assert_allclose(np.linalg.norm(position), 2 * diagonal, rtol=1e-5)
+    # the view direction is perpendicular to viewup
+    np.testing.assert_allclose(np.dot(position, viewup), 0, atol=1e-6)
 
 
 def test_close_before_interactor_initialization(monkeypatch) -> None:
@@ -65,6 +78,23 @@ def test_clear_only_removes_objects_from_the_requested_renderer(deep) -> None:
         assert shared.text() == "shared"
 
 
+@pytest.mark.rendering
+def test_animation_renders_the_objects_it_animates() -> None:
+    from vedo.applications import Animation
+
+    anim = Animation(video_filename=None, show_progressbar=False)
+    anim.window.SetOffScreenRendering(True)  # Animation() has no offscreen argument
+    anim.offscreen, anim.interactor = True, None
+    cube = Cube().alpha(0)
+    anim.fade_in(cube, t=0, duration=0.1)
+    anim.play()
+    shown = anim.renderer.HasViewProp(cube.actor)
+    anim.close()
+
+    assert shown
+    assert cube.alpha() == 1
+
+
 def test_offscreen_close_finalizes_window_once(monkeypatch) -> None:
     plt = Plotter(offscreen=True)
     finalize = plt.window.Finalize
@@ -84,6 +114,69 @@ def test_offscreen_close_finalizes_window_once(monkeypatch) -> None:
     assert plt.camera is None
     assert plt.renderer is None
     assert not plt.renderers
+
+
+def test_parallel_projection_setting_applies_to_independent_cameras(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "use_parallel_projection", True)
+    plt = Plotter(shape=(1, 2), sharecam=False, offscreen=True)
+    try:
+        assert plt.at(0).camera.GetParallelProjection()
+        assert plt.at(1).camera.GetParallelProjection()
+    finally:
+        plt.close()
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize("shape", [(1, 1), (2, 1)])
+@pytest.mark.parametrize("length", [1, 2, 4])
+def test_scale_indicator_label_is_the_length_of_its_line(shape, length) -> None:
+    plt = Plotter(shape=shape, size=(1000, 600), offscreen=True)
+    plt.interactor = vtki.vtkRenderWindowInteractor()
+    plt.interactor.SetRenderWindow(plt.window)
+    plt.interactor.Initialize()
+
+    try:
+        plt.camera.SetParallelProjection(True)
+        indicator = plt.add_scale_indicator(length=length)
+        plt.camera.SetParallelScale(5)
+        plt.window.Render()
+        # the line is length/10 of the renderer width, the camera sees
+        # 2 * parallel_scale units over the renderer height
+        width, height = plt.renderer.GetSize()
+        expected = length / 10 * width * (2 * 5 / height)
+
+        append = indicator.GetMapper().GetInputAlgorithm()
+        label = append.GetInputAlgorithm(0, 0).GetInputAlgorithm(0, 0)
+        assert float(label.GetText()) == pytest.approx(expected, rel=0.01)
+    finally:
+        plt.close()
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize("viewport", [(0, 0, 0, 1), (0, 0, 1, 0)])
+def test_scale_indicator_recovers_from_collapsed_viewport_and_resizes(viewport) -> None:
+    plt = Plotter(size=(800, 400), offscreen=True)
+    plt.interactor = vtki.vtkRenderWindowInteractor()
+    plt.interactor.SetRenderWindow(plt.window)
+    plt.interactor.Initialize()
+    try:
+        plt.camera.SetParallelProjection(True)
+        plt.camera.SetParallelScale(5)
+        plt.renderer.SetViewport(*viewport)
+        indicator = plt.add_scale_indicator(length=1)
+        text_filter = indicator.GetMapper().GetInputAlgorithm().GetInputAlgorithm(0, 0)
+        label = text_filter.GetInputAlgorithm(0, 0)
+
+        plt.renderer.SetViewport(0, 0, 1, 1)
+        for width, height in [(800, 400), (400, 800), (800, 400)]:
+            plt.window.SetSize(width, height)
+            plt.window.Render()
+            assert float(label.GetText()) == pytest.approx(width / height)
+            # One glyph unit should span the same number of pixels on both axes.
+            sx, sy, _ = text_filter.GetTransform().GetScale()
+            assert sx * width == pytest.approx(sy * height)
+    finally:
+        plt.close()
 
 
 @pytest.mark.rendering
@@ -161,3 +254,18 @@ def test_show_adds_global_axes_to_its_own_plotter() -> None:
     finally:
         plt1.close()
         plt2.close()
+
+
+@pytest.mark.rendering
+def test_pointcolors_item_assignment_is_rendered_every_time() -> None:
+    cube = Cube()
+    plt = Plotter(offscreen=True, size=(100, 100))
+    plt.show(cube)
+    try:
+        for color in ([255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]):
+            cube.pointcolors[np.arange(cube.npoints)] = color
+            plt.render()
+            pixel = plt.screenshot(asarray=True)[50, 45]
+            assert np.argmax(pixel) == np.argmax(color[:3])
+    finally:
+        plt.close()

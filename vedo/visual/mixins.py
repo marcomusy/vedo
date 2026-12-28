@@ -651,7 +651,8 @@ class PointsVisualAnnotationsMixin:
         mobjs.properties.LightingOff()
         mobjs.properties.SetLineWidth(lw)
         mobjs.actor.UseBoundsOff()
-        mobjs.actor.SetPosition([0, 0, 0])
+        # The merged geometry already includes pt. Record it for default scaling.
+        mobjs.transform.translate(pt)
         mobjs.actor.SetOrigin(pt)
         return mobjs
 
@@ -928,7 +929,8 @@ class MeshVisualTextureMixin:
             tu = vtki.vtkTexture()
             out_img = vedo.grids.image._get_img(tname)
 
-        elif isinstance(tname, str):
+        elif isinstance(tname, (str, os.PathLike)):
+            tname = os.fspath(tname)
             tu = vtki.vtkTexture()
 
             if "https://" in tname:
