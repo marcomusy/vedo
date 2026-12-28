@@ -20,6 +20,7 @@ All notable changes to the project will be documented in this file.
   `slab_bounding_box` now matches the bounds of the volume.
 - Fix `utils.triangle_solver()` returning impossible triangles with a negative or zero side
   when given two sides and the angle opposite to one of them.
+- Fix `cut_with_box()` dropping the faces lying on the box and cutting off the corners of the box (issue #920).
 - Fix `utils.closest()` returning the distances to all the points instead of to the closest ones,
   unless `use_tree` was set.
 - Fix `project_on_plane()` ignoring the intercept `point` for the cartesian planes `"x"`, `"y"` and `"z"`.

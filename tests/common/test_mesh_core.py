@@ -231,6 +231,23 @@ def test_crop_explicit_bounds_on_translated_mesh() -> None:
     assert cube.triangulate().area() == pytest.approx(2 * 0.75 * 1.25)
 
 
+@pytest.mark.parametrize("bounds,area", [
+    ([-1, 1, -1, 1, -1, 1], 24),  # the cube's own bounds
+    ([-1, 2, -2, 2, -2, 2], 24),  # one face on a box plane
+    ([0, 2, 0, 2, 0, 2], 3),  # three unit squares around one corner
+])
+def test_cut_with_box_keeps_faces_on_the_box(bounds, area) -> None:
+    cube = Cube(side=2).cut_with_box(bounds)
+
+    assert cube.triangulate().area() == pytest.approx(area)
+
+
+def test_cut_with_box_has_sharp_corners() -> None:
+    grid = Grid(s=(4, 4), res=(10, 10)).cut_with_box([-1, 1, -1, 1, -1, 1])
+
+    assert grid.triangulate().area() == pytest.approx(4)
+
+
 def test_surface_and_volume_regressions() -> None:
     cone = Cone(res=48)
     sphere = Sphere(res=24)
