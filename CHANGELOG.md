@@ -3,7 +3,7 @@
 All notable changes to the project will be documented in this file.
 
 ===================================================================================
-# Version 2026.6.3+dev04
+# Development Version
 
 ## Changes and Fixes
 
@@ -107,6 +107,7 @@ All notable changes to the project will be documented in this file.
 ## New/Revised Examples
 ```
 examples/animation/hessian_demo.py
+examples/basic/scale_indicator.py
 ```
 
 
