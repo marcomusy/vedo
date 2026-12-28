@@ -1319,6 +1319,8 @@ class PointsVisual(
                 arr = utils.vtk2numpy(cols)
             self.pointdata["PointsRGBA"] = arr
         self.pointdata.select("PointsRGBA")
+        # the caller can write into the returned array, so upload it again at next render
+        self.dataset.GetPointData().GetArray("PointsRGBA").Modified()
         return self.pointdata["PointsRGBA"]
 
     @pointcolors.setter

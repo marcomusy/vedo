@@ -191,3 +191,18 @@ def test_show_adds_global_axes_to_its_own_plotter() -> None:
     finally:
         plt1.close()
         plt2.close()
+
+
+@pytest.mark.rendering
+def test_pointcolors_item_assignment_is_rendered_every_time() -> None:
+    cube = Cube()
+    plt = Plotter(offscreen=True, size=(100, 100))
+    plt.show(cube)
+    try:
+        for color in ([255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]):
+            cube.pointcolors[np.arange(cube.npoints)] = color
+            plt.render()
+            pixel = plt.screenshot(asarray=True)[50, 45]
+            assert np.argmax(pixel) == np.argmax(color[:3])
+    finally:
+        plt.close()

@@ -57,6 +57,7 @@ All notable changes to the project will be documented in this file.
 - Validate NumPy mesh coordinates and polygon/line connectivity before VTK
   reconstruction, including legacy inputs and nested scene assemblies. Reject
   malformed cell counts and invalid vertex indices with a clear CLI message.
+- Fix `pointcolors[i] = color` being drawn only the first time (issue #908).
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
