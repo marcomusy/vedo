@@ -109,16 +109,20 @@ def clear(plotter, at=None, deep=False) -> Any:
             + plotter.objects
             + plotter.axes_instances
         ):
-            if isinstance(ob, vedo.shapes.Text2D):
-                # the object is not removed but the text is cleared
-                ob.mapper.SetInput("")
-                continue
             plotter.remove(ob)
             try:
                 if ob.scalarbar:
                     plotter.remove(ob.scalarbar)
             except AttributeError:
                 pass
+
+        # remove any 2D actors (e.g. Text2D) still present in the renderer,
+        # including those not tracked in plotter.objects
+        acs = renderer.GetActors2D()
+        acs.InitTraversal()
+        actors2d = [acs.GetNextItem() for _ in range(acs.GetNumberOfItems())]
+        for actor2d in actors2d:
+            renderer.RemoveActor2D(actor2d)
     return plotter
 
 

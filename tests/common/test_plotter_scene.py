@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import vedo.vtkclasses as vtki
-from vedo import Arrows, Plotter, Sphere
+from vedo import Arrows, Plotter, Sphere, Text2D
 
 
 def test_plotter_scene_object_lookup() -> None:
@@ -31,6 +31,19 @@ def test_plotter_scene_object_lookup() -> None:
     assert arrows not in pickable_meshes
     assert sphere in all_meshes
     assert arrows in all_meshes
+
+
+def test_plotter_clear_removes_text2d_actors() -> None:
+    plt = Plotter(offscreen=True)
+    text = Text2D("hello", pos="top-left")
+    plt.add(Sphere(), text)
+    assert plt.renderer.GetActors2D().GetNumberOfItems() == 1
+
+    plt.clear()
+
+    assert plt.renderer.GetActors2D().GetNumberOfItems() == 0
+    assert text not in plt.objects
+    plt.close()
 
 
 @pytest.mark.rendering
