@@ -6,7 +6,7 @@ from typing import Any
 
 import vedo
 import vedo.vtkclasses as vtki
-from vedo.plotter.scene import _prop_in_other_renderers, _scene_object_from_prop
+from vedo.plotter.scene import _scene_object_from_prop
 
 
 __docformat__ = "google"
@@ -108,10 +108,7 @@ def clear(plotter, at=None, deep=False) -> Any:
     objects = []
     for prop in plotter.get_actors(at=index, include_non_pickables=True):
         obj = _scene_object_from_prop(plotter, prop)
-        if not deep and isinstance(obj, vedo.shapes.Text2D) and not _prop_in_other_renderers(plotter, prop, renderer):
-            obj.mapper.SetInput("")
-        else:
-            objects.append(prop if obj is None else obj)
+        objects.append(prop if obj is None else obj)
     plotter.remove(objects, at=index)
     if deep:
         renderer.RemoveAllViewProps()

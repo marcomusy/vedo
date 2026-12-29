@@ -78,6 +78,18 @@ def test_clear_only_removes_objects_from_the_requested_renderer(deep) -> None:
         assert shared.text() == "shared"
 
 
+def test_clear_removes_text2d_actors() -> None:
+    with Plotter(offscreen=True) as plt:
+        text = Text2D("hello", pos="top-left")
+        plt.add(Sphere(), text)
+        assert plt.renderer.GetActors2D().GetNumberOfItems() == 1
+
+        plt.clear()
+
+        assert plt.renderer.GetActors2D().GetNumberOfItems() == 0
+        assert text not in plt.objects
+
+
 @pytest.mark.rendering
 def test_animation_renders_the_objects_it_animates() -> None:
     from vedo.applications import Animation
