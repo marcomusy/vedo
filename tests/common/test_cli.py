@@ -102,6 +102,15 @@ def test_convert_preserves_native_structured_grid(tmp_path, monkeypatch):
     np.testing.assert_array_equal(restored.pointdata["temperature"], grid.pointdata["temperature"])
 
 
+def test_convert_preserves_volume(tmp_path, monkeypatch):
+    source = tmp_path / "volume.vtk"
+    data = np.arange(60, dtype=np.float32).reshape(3, 4, 5)
+    vedo.Volume(data).write(source)
+    monkeypatch.setattr(cli.sys, "argv", ["vedo", "--convert", str(source), "--to", "vti"])
+    assert cli.main() == 0
+    np.testing.assert_array_equal(vedo.Volume(source.with_suffix(".vti")).tonumpy(), data)
+
+
 def test_convert_does_not_write_a_dataset_when_the_reader_fails(tmp_path, monkeypatch):
     source = tmp_path / "broken.vtp"
     source.write_text("not a VTK dataset")

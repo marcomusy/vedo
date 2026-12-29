@@ -17,6 +17,8 @@ All notable changes to the project will be documented in this file.
   The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
   (read as extra vertex indices). Comments after the data and counts on the header line are also accepted.
+- `Volume("file.vtk")` and `vedo --convert file.vtk --to vti` (or `tif`, `mhd`) now read the volumetric
+  data of legacy VTK files, such as those saved by `volume.write("file.vtk")`. Previously, both failed.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.

@@ -344,6 +344,8 @@ def _load_file(filename, unpack, *, conversion_target=None):
             objt = vedo.UnstructuredGrid(routput)
         elif conversion_target == "vts" and isinstance(routput, vtki.vtkStructuredGrid):
             objt = vedo.StructuredGrid(routput)
+        elif conversion_target in ("vti", "tif", "mhd") and isinstance(routput, vtki.vtkImageData):
+            objt = Volume(routput)
 
         else:
             objt = Mesh(routput)
@@ -1125,7 +1127,19 @@ def loadImageData(filename: str | os.PathLike) -> vtki.vtkImageData | None:
     elif filename.lower().endswith(".dx"):
         return loadOpenDX(filename)
 
-    if ".ome.tif" in filename.lower():
+    if filename.lower().endswith(".vtk"):
+        reader = vtki.new("StructuredPointsReader")
+        reader.SetFileName(filename)
+        if not reader.IsFileStructuredPoints():
+            vedo.logger.error(f"sorry, no volumetric data in VTK file {filename}")
+            return None
+        reader.ReadAllScalarsOn()
+        reader.ReadAllVectorsOn()
+        reader.ReadAllTensorsOn()
+        reader.ReadAllFieldsOn()
+        reader.ReadAllNormalsOn()
+        reader.ReadAllColorScalarsOn()
+    elif ".ome.tif" in filename.lower():
         reader = vtki.new("OMETIFFReader")
         # print("GetOrientationType ", reader.GetOrientationType())
         reader.SetOrientationType(vedo.settings.tiff_orientation_type)
