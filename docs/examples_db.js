@@ -1764,7 +1764,7 @@ vedo_example_db =
         },
 
         {
-            pyname: 'pendulum_ode',
+            pyname: 'pendulum_ode1',
             categ: 'animation',
             short: '2D Pendulum',
             long: 'Simulate a composite pendulum by solving the corresponding system of ODEs.',

@@ -125,6 +125,8 @@ All notable changes to the project will be documented in this file.
 ## New/Revised Examples
 ```
 examples/animation/hessian_demo.py
+examples/animation/pendulum_ode1.py
+examples/animation/pendulum_ode2.py
 examples/basic/scale_indicator.py
 ```
 
