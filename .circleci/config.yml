@@ -31,7 +31,7 @@ jobs:
           command: |
             cd "$(mktemp -d)"
             vedo --help
-            xvfb-run -a python - <<'PY'
+            xvfb-run -a python - \<<'PY'
             from pathlib import Path
 
             import vedo
