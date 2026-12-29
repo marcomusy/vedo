@@ -377,7 +377,7 @@ class CommonAlgorithms:
 
     def find_cells_in_bounds(self, xbounds=(), ybounds=(), zbounds=()) -> np.ndarray:
         """
-        Find cells that are within the specified bounds.
+        Return sorted IDs of cells that intersect the specified axis-aligned box.
         """
         try:
             xbounds = list(xbounds.bounds())
@@ -399,10 +399,29 @@ class CommonAlgorithms:
                 bnds[5] = zbounds[1]
 
         cell_ids = vtki.vtkIdList()
-        # the static locator would also return cells which are only close to the bounds
+        # The tree tests cell bounding boxes, which can overlap even when the cells miss.
         locator = self._ensure_cell_locator("CellTreeLocator")
         locator.FindCellsWithinBounds(bnds, cell_ids)
-        return self._vtk_idlist_to_numpy(cell_ids)
+        candidates = sorted(cell_ids.GetId(i) for i in range(cell_ids.GetNumberOfIds()))
+        box = vtki.new("BoundingBox")
+        box.SetBounds(bnds)
+        voxel = vtki.new("Voxel")
+        corner = [0.0] * 3
+        for i in range(8):
+            box.GetCorner(i, corner)
+            voxel.GetPoints().SetPoint(i, corner)
+
+        def intersects(cell):
+            # vtkCell.IntersectWithCell skips line segments, which have no edges.
+            if cell.GetCellDimension() == 1:
+                points = cell.GetPoints()
+                return any(
+                    box.IntersectsLine(points.GetPoint(i - 1), points.GetPoint(i))
+                    for i in range(1, points.GetNumberOfPoints())
+                )
+            return voxel.IntersectWithCell(cell)
+
+        return np.array([i for i in candidates if intersects(self.dataset.GetCell(i))], dtype=int)
 
     def find_cells_along_line(self, p0, p1, tol=0.001) -> np.ndarray:
         """

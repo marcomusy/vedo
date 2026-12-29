@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vedo import Ellipsoid, Line, RectilinearGrid, Sphere, TetMesh, UnstructuredGrid, Volume
+from vedo import Box, Ellipsoid, Line, Mesh, RectilinearGrid, Sphere, TetMesh, UnstructuredGrid, Volume
 
 
 def _make_datasets() -> dict[str, object]:
@@ -89,6 +89,25 @@ def test_find_cells(dataset_bundle) -> None:
     assert isinstance(vol.find_cells_in_bounds(bounds), np.ndarray)
     assert isinstance(tm.find_cells_in_bounds(bounds), np.ndarray)
     assert isinstance(rg.find_cells_in_bounds(bounds), np.ndarray)
+
+
+def test_find_cells_in_bounds_checks_triangle_intersections() -> None:
+    # Each triangle's bounds overlap the box, but only the middle three cross it.
+    mesh = Mesh([
+        [[-0.6, 0.8, 0], [-0.6, -0.8, 0], [0, -1, 0],
+         [0.6, -0.8, 0], [0.95, -0.3, 0], [0.95, 0.3, 0], [0, 1, 0]],
+        [[i, i + 1, 6] for i in range(5)],
+    ])
+    box = Box([-0.2, 0.5, -0.1, 0.1, -0.1, 0.1])
+    np.testing.assert_array_equal(mesh.find_cells_in_bounds(box), [1, 2, 3])
+    ids = mesh.find_cells_in_bounds(xbounds=(-0.2, 0.5), ybounds=(-0.1, 0.1))
+    np.testing.assert_array_equal(ids, [1, 2, 3])
+
+
+def test_find_cells_in_bounds_line() -> None:
+    line = Line([0, 0, 0], [1, 1, 1])
+    np.testing.assert_array_equal(line.find_cells_in_bounds([0.1, 0.2] * 3), [0])
+    assert not line.find_cells_in_bounds([0.1, 0.2, 0.7, 0.8, 0, 1]).size
 
 
 def test_find_cells_along_plane() -> None:

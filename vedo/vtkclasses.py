@@ -196,6 +196,7 @@ for name in [
 
 for name in [
     "vtkCellArray",
+    "vtkBoundingBox",
     "vtkBox",
     "vtkCellLocator",
     "vtkCylinder",
