@@ -152,6 +152,15 @@ def test_lloyd_name_and_pipeline():
     assert result.pipeline is not None
 
 
+# ── compute_clustering ────────────────────────────────────────────────────────
+
+def test_clustering_labels_stay_with_their_points():
+    # The labels were in the order in which VTK visits the points (issue #1075).
+    pts = vedo.Points([[0, 0, 0], [10, 0, 0], [0.1, 0, 0], [10.1, 0, 0], [0.2, 0, 0]])
+    pts.compute_clustering(radius=0.5)
+    assert pts.pointdata["ClusterId"].tolist() == [0, 1, 0, 1, 0]
+
+
 # ── densify ───────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize(

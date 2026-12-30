@@ -74,6 +74,8 @@ All notable changes to the project will be documented in this file.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
   so nothing was visible (issue #151).
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
+- Fix `compute_clustering()` giving the labels to the wrong points, unless the points of each cluster
+  were next to each other in the list (issue #1075).
 - `clone()` of a `Volume`, `RectilinearGrid`, `StructuredGrid` or `ExplicitStructuredGrid` shared the data
   arrays with the original, so editing the clone's voxels or point data changed both.
 - `TetMesh`, `UnstructuredGrid`, `StructuredGrid`, `RectilinearGrid`, `Assembly`, `LinearTransform`,
