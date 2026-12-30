@@ -69,7 +69,7 @@ class DataArrayHelper:
             key = data.GetArrayName(key)
 
         arr = data.GetArray(key)
-        if not arr:
+        if arr is None or (not arr and self.association != 2):  # metadata can be empty
             return None
         return utils.vtk2numpy(arr)
 
@@ -90,7 +90,7 @@ class DataArrayHelper:
             if not utils.is_sequence(input_array):
                 input_array = [input_array]
 
-            if isinstance(input_array[0], str):
+            if len(input_array) and isinstance(input_array[0], str):
                 varr = vtki.vtkStringArray()
                 varr.SetName(key)
                 varr.SetNumberOfComponents(1)
@@ -226,7 +226,7 @@ class DataArrayHelper:
                 arr = data.GetAbstractArray(i)
             else:
                 arr = data.GetArray(i)
-            if arr:
+            if arr is not None:
                 names.append(arr.GetName())
         for name in names:
             data.RemoveArray(name)

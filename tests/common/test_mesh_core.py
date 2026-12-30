@@ -188,6 +188,16 @@ def test_lazy_vertex_normals_match_explicit_compute() -> None:
     np.testing.assert_allclose(lazy.vertex_normals, explicit.vertex_normals)
 
 
+def test_collide_with_a_mesh_that_is_not_touched() -> None:
+    lines = Sphere().collide_with(Sphere().pos(5, 0, 0))
+
+    assert lines.npoints == lines.ncells == 0
+    assert len(lines.metadata["ContactCells1"]) == 0
+    assert "ContactCells1" in str(lines)
+    lines.metadata.clear()
+    assert lines.metadata.keys() == []
+
+
 def test_lazy_vertex_normals_for_point_mesh() -> None:
     angles = np.linspace(0, 2 * np.pi, 30, endpoint=False)
     points = np.column_stack((np.cos(angles), np.sin(angles), angles))

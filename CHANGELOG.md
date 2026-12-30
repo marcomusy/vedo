@@ -94,6 +94,8 @@ All notable changes to the project will be documented in this file.
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
 - `LegendBox` accepts `(label, color)` pairs as entries (issue #829).
 - Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
+- Fix `collide_with()` raising `IndexError` when the two meshes do not touch: `metadata` did not accept
+  an empty list, and returned `None` for an empty array.
 - Fix `fit_line()`, `fit_circle()`, `fit_plane()` and `fit_sphere()` returning wrong results for point
   clouds far from the origin, by computing in double precision (`fit_sphere()` also centers the data).
 - Preserve per-point colors in `Tube` when consecutive points coincide, including repeated endpoints and line meshes.
