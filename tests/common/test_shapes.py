@@ -224,6 +224,15 @@ def test_line_eval2d_decreasing_x() -> None:
     assert np.allclose(vertical.eval2d(1), [1, 5])
 
 
+@pytest.mark.parametrize("axis", ["x", "y", "z"])
+def test_line_curvature_in_any_plane(axis) -> None:
+    t = np.linspace(0, 5, 200)
+    u, v, w = 2 * np.cos(t), 2 * np.sin(t), np.zeros_like(t)
+    points = {"x": [w, u, v], "y": [u, w, v], "z": [u, v, w]}[axis]
+    curvature = Line(np.transpose(points)).curvature()
+    np.testing.assert_allclose(np.abs(curvature[2:-2]), 0.5, rtol=1e-3)
+
+
 def test_tube() -> None:
     pts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]]
     tb = Tube(pts, r=0.1)
