@@ -372,7 +372,8 @@ class Line(Mesh):
         av = np.cross(a, v)
         mav = np.linalg.norm(av, axis=1)
         mv = utils.mag2(v)
-        val = mav * np.sign(av[:, 2]) / np.power(mv, 1.5)
+        val = mav / np.power(mv, 1.5)
+        val[av[:, 2] < 0] *= -1  # av[:, 2] is 0 for a line in a vertical plane
         val[0] = val[1]
         val[-1] = val[-2]
         return val
