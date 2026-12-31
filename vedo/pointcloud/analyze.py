@@ -907,14 +907,22 @@ class PointAnalyzeMixin:
 
                 ![](https://vedo.embl.es/images/basic/clustering.png)
         """
+        # the filter returns the points in another order, so pass their ids along
+        poly = vtki.vtkPolyData()
+        poly.SetPoints(self.dataset.GetPoints())
+        poly.GetPointData().AddArray(utils.numpy2vtk(np.arange(self.npoints), name="ids"))
         cluster = vtki.new("EuclideanClusterExtraction")
-        cluster.SetInputData(self.dataset)
+        cluster.SetInputData(poly)
         cluster.SetExtractionModeToAllClusters()
         cluster.SetRadius(radius)
         cluster.ColorClustersOn()
         cluster.Update()
-        idsarr = cluster.GetOutput().GetPointData().GetArray("ClusterId")
-        self.dataset.GetPointData().AddArray(idsarr)
+        out = cluster.GetOutput().GetPointData()
+        idsarr = out.GetArray("ClusterId")
+        if idsarr is not None:  # there is none for an empty cloud
+            labels = utils.vtk2numpy(idsarr)
+            labels[utils.vtk2numpy(out.GetArray("ids"))] = labels.copy()
+            self.dataset.GetPointData().AddArray(idsarr)
         self.pipeline = utils.OperationNode(
             "compute_clustering", parents=[self], comment=f"radius = {radius}"
         )
