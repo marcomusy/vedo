@@ -1348,6 +1348,39 @@ class Image(vedo.visual.ImageVisual):
         narray = np.flip(narray, axis=0).astype(np.uint8)
         return narray.squeeze()
 
+    def _new_canvas(self) -> vtki.vtkImageCanvasSource2D:
+        """Return an empty canvas of the size of the image, to draw a white shape on."""
+        nx, ny = self.dimensions()
+        canvas_source = vtki.new("ImageCanvasSource2D")
+        canvas_source.SetExtent(0, nx - 1, 0, ny - 1, 0, 0)
+        canvas_source.SetScalarTypeToUnsignedChar()
+        canvas_source.SetNumberOfScalarComponents(1)
+        # the pixels of a new canvas are not initialized
+        canvas_source.SetDrawColor(0)
+        canvas_source.FillBox(0, nx - 1, 0, ny - 1)
+        canvas_source.SetDrawColor(255)
+        return canvas_source
+
+    def _paint_canvas(self, canvas_source, c, alpha) -> Self:
+        """Color the pixels of the image where the canvas is white."""
+        canvas_source.Update()
+        nx, ny = self.dimensions()
+        vscals = canvas_source.GetOutput().GetPointData().GetScalars()
+        mask = np.flip(utils.vtk2numpy(vscals).reshape(ny, nx), axis=0) == 255
+
+        color = np.array([*colors.get_color(c), 1]) * 255
+        narray = self.tonumpy().reshape(ny, nx, -1)
+        nchan = narray.shape[2]
+        if nchan < 3:  # grayscale images need rgb channels to show the color
+            gray, opacity = narray[:, :, :1], narray[:, :, 1:]
+            narray = np.concatenate([gray, gray, gray, opacity], axis=2)
+        color = color.astype(np.uint8)[: narray.shape[2]]
+        narray = np.where(
+            mask[:, :, np.newaxis], (1 - alpha) * narray + alpha * color, narray
+        )
+        self._update(_get_img(narray))
+        return self
+
     def add_rectangle(
         self, xspan: list[float], yspan: list[float], c="green5", alpha=1.0
     ) -> Self:
@@ -1367,15 +1400,9 @@ class Image(vedo.visual.ImageVisual):
         x1, x2 = xspan
         y1, y2 = yspan
 
-        r, g, b = vedo.colors.get_color(c)
-        c = np.array([r, g, b]) * 255
-        c = c.astype(np.uint8)
-
         alpha = min(alpha, 1)
         if alpha <= 0:
             return self
-        alpha2 = alpha
-        alpha1 = 1 - alpha
 
         nx, ny = self.dimensions()
         if x2 > nx:
@@ -1383,23 +1410,9 @@ class Image(vedo.visual.ImageVisual):
         if y2 > ny:
             y2 = ny - 1
 
-        nchan = self.channels
-        narrayA = self.tonumpy()
-
-        canvas_source = vtki.new("ImageCanvasSource2D")
-        canvas_source.SetExtent(0, nx - 1, 0, ny - 1, 0, 0)
-        canvas_source.SetScalarTypeToUnsignedChar()
-        canvas_source.SetNumberOfScalarComponents(nchan)
-        canvas_source.SetDrawColor(255, 255, 255)
+        canvas_source = self._new_canvas()
         canvas_source.FillBox(x1, x2, y1, y2)
-        canvas_source.Update()
-        imagedataset = canvas_source.GetOutput()
-
-        vscals = imagedataset.GetPointData().GetScalars()
-        narrayB = vedo.utils.vtk2numpy(vscals).reshape(ny, nx, nchan)
-        narrayB = np.flip(narrayB, axis=0)
-        narrayC = np.where(narrayB < 255, narrayA, alpha1 * narrayA + alpha2 * c)
-        self._update(_get_img(narrayC))
+        self._paint_canvas(canvas_source, c, alpha)
         self.pipeline = utils.OperationNode("rectangle", parents=[self], c="#f28482")
         return self
 
@@ -1407,42 +1420,16 @@ class Image(vedo.visual.ImageVisual):
         self, p1: list[float], p2: list[float], lw=2, c="k2", alpha=1.0
     ) -> Self:
         """Draw a line on top of current image. Units are pixels."""
-        x1, x2 = p1
-        y1, y2 = p2
-
-        r, g, b = vedo.colors.get_color(c)
-        c = np.array([r, g, b]) * 255
-        c = c.astype(np.uint8)
+        x1, y1 = p1
+        x2, y2 = p2
 
         alpha = min(alpha, 1)
         if alpha <= 0:
             return self
-        alpha2 = alpha
-        alpha1 = 1 - alpha
 
-        nx, ny = self.dimensions()
-        if x2 > nx:
-            x2 = nx - 1
-        if y2 > ny:
-            y2 = ny - 1
-
-        nchan = self.channels
-        narrayA = self.tonumpy()
-
-        canvas_source = vtki.new("ImageCanvasSource2D")
-        canvas_source.SetExtent(0, nx - 1, 0, ny - 1, 0, 0)
-        canvas_source.SetScalarTypeToUnsignedChar()
-        canvas_source.SetNumberOfScalarComponents(nchan)
-        canvas_source.SetDrawColor(255, 255, 255)
-        canvas_source.FillTube(x1, x2, y1, y2, lw)
-        canvas_source.Update()
-        imagedataset = canvas_source.GetOutput()
-
-        vscals = imagedataset.GetPointData().GetScalars()
-        narrayB = vedo.utils.vtk2numpy(vscals).reshape(ny, nx, nchan)
-        narrayB = np.flip(narrayB, axis=0)
-        narrayC = np.where(narrayB < 255, narrayA, alpha1 * narrayA + alpha2 * c)
-        self._update(_get_img(narrayC))
+        canvas_source = self._new_canvas()
+        canvas_source.FillTube(x1, y1, x2, y2, lw)
+        self._paint_canvas(canvas_source, c, alpha)
         self.pipeline = utils.OperationNode("line", parents=[self], c="#f28482")
         return self
 
@@ -1454,15 +1441,9 @@ class Image(vedo.visual.ImageVisual):
         x2, y2 = p2
         x3, y3 = p3
 
-        r, g, b = vedo.colors.get_color(c)
-        c = np.array([r, g, b]) * 255
-        c = c.astype(np.uint8)
-
         alpha = min(alpha, 1)
         if alpha <= 0:
             return self
-        alpha2 = alpha
-        alpha1 = 1 - alpha
 
         nx, ny = self.dimensions()
         x1 = min(x1, nx)
@@ -1473,23 +1454,9 @@ class Image(vedo.visual.ImageVisual):
         y2 = min(y2, ny)
         y3 = min(y3, ny)
 
-        nchan = self.channels
-        narrayA = self.tonumpy()
-
-        canvas_source = vtki.new("ImageCanvasSource2D")
-        canvas_source.SetExtent(0, nx - 1, 0, ny - 1, 0, 0)
-        canvas_source.SetScalarTypeToUnsignedChar()
-        canvas_source.SetNumberOfScalarComponents(nchan)
-        canvas_source.SetDrawColor(255, 255, 255)
+        canvas_source = self._new_canvas()
         canvas_source.FillTriangle(x1, y1, x2, y2, x3, y3)
-        canvas_source.Update()
-        imagedataset = canvas_source.GetOutput()
-
-        vscals = imagedataset.GetPointData().GetScalars()
-        narrayB = vedo.utils.vtk2numpy(vscals).reshape(ny, nx, nchan)
-        narrayB = np.flip(narrayB, axis=0)
-        narrayC = np.where(narrayB < 255, narrayA, alpha1 * narrayA + alpha2 * c)
-        self._update(_get_img(narrayC))
+        self._paint_canvas(canvas_source, c, alpha)
         self.pipeline = utils.OperationNode("triangle", parents=[self], c="#f28482")
         return self
 

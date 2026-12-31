@@ -36,6 +36,8 @@ All notable changes to the project will be documented in this file.
   the common grid stopped short of the upper bounds.
 - Fix `closest_point()` returning the origin after `find_cells_along_line()`, `find_cells_along_plane()`
   finding nothing, and `find_cells_in_bounds()` finding too many cells after `closest_point()`.
+- Fix `Image.add_line()` ending at the wrong point on images that are taller than wide, stray colored pixels
+  drawn by `add_line()`, `add_rectangle()` and `add_triangle()`, and their crash on grayscale and RGBA images.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
 - Fix `intersect_with()` ending Python or running forever on some pairs of meshes (issue #696).
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
