@@ -1292,6 +1292,7 @@ class NonLinearTransform:
             pt = [pt[0], pt[1], 0]
         pt = np.asarray(pt)
         p0 = self.transform_point(pt)
+        # one row for each image vector, so the jacobian is m.T
         m = np.array(
             [
                 self.transform_point(pt + [ds, 0, 0]) - p0,
@@ -1299,7 +1300,7 @@ class NonLinearTransform:
                 self.transform_point(pt + [0, 0, ds]) - p0,
             ]
         )
-        eigval, eigvec = np.linalg.eigh(m @ m.T)
+        eigval, eigvec = np.linalg.eigh(m.T @ m)
         eigval = np.sqrt(np.clip(eigval, 0, None))
         return np.array(
             [

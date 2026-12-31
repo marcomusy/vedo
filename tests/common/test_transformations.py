@@ -155,6 +155,16 @@ def test_non_linear_transform_main_axes_are_real_and_finite() -> None:
     np.testing.assert_allclose(axes.T @ axes, np.diag([4, 9, 16]), atol=1e-5)
 
 
+def test_non_linear_transform_main_axes_match_the_linear_ones() -> None:
+    matrix = np.array([[1, 1.5, 0], [0, 1, 0.2], [0.3, 0, 2]])
+    source = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]], dtype=float)
+    transform = NonLinearTransform(source_points=source, target_points=source @ matrix.T)
+
+    axes = transform.compute_main_axes()
+    # The axes describe the same ellipsoid, regardless of their order or signs.
+    np.testing.assert_allclose(axes.T @ axes, matrix @ matrix.T, atol=1e-4)
+
+
 @pytest.mark.parametrize("rotation", [0, 40])
 def test_assembly_reorient_matches_mesh(rotation) -> None:
     mesh = Box(length=4, width=2, height=0.1)

@@ -19,6 +19,7 @@ All notable changes to the project will be documented in this file.
 - `build_lut()` now keeps colors and opacity together when sorting scalar positions.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.
+- Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
 - Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
   The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
