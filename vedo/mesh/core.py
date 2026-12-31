@@ -30,6 +30,28 @@ Submodule to work with polygonal meshes
 __all__ = ["Mesh"]
 
 
+def _orient_outwards(polydata):
+    """
+    Make the faces of closed surfaces point outwards.
+
+    The VTK extrusion filters use the input faces as they are for both caps,
+    so one of the two caps, and sometimes the sides, point inwards.
+    """
+    if not polydata.GetNumberOfPolys():
+        return polydata  # no caps, for example from an extruded line
+    pdnorm = vtki.new("PolyDataNormals")
+    pdnorm.SetInputData(polydata)
+    pdnorm.ComputePointNormalsOff()
+    pdnorm.ComputeCellNormalsOn()  # else the filter does nothing
+    pdnorm.SplittingOff()
+    pdnorm.NonManifoldTraversalOff()  # where a shape touches itself
+    pdnorm.AutoOrientNormalsOn()
+    pdnorm.Update()
+    out = pdnorm.GetOutput()
+    out.GetCellData().RemoveArray("Normals")
+    return out
+
+
 ####################################################
 class Mesh(MeshVisual, Points, MeshMetricsMixin):
     """
@@ -1961,7 +1983,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         rf.SetDeltaRadius(dr)
         rf.Update()
 
-        m = Mesh(rf.GetOutput())
+        m = Mesh(_orient_outwards(rf.GetOutput()) if cap else rf.GetOutput())
 
         if len(direction) >= 2:
             if len(direction) > 2:
@@ -2024,7 +2046,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
 
         lf.Update()
 
-        m = Mesh(lf.GetOutput())
+        m = Mesh(_orient_outwards(lf.GetOutput()) if cap else lf.GetOutput())
         m.copy_properties_from(self).flat().lighting("default")
         m.pipeline = OperationNode(
             "extrude_linear",
@@ -2135,7 +2157,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
 
         trimmer.Update()
 
-        m = Mesh(trimmer.GetOutput())
+        m = Mesh(_orient_outwards(trimmer.GetOutput()) if cap else trimmer.GetOutput())
         m.copy_properties_from(self).flat().lighting("default")
         m.pipeline = OperationNode(
             "extrude_and_trim",
