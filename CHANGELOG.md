@@ -26,6 +26,7 @@ All notable changes to the project will be documented in this file.
 - Fix `closest_point()` returning the origin after `find_cells_along_line()`, `find_cells_along_plane()`
   finding nothing, and `find_cells_in_bounds()` finding too many cells after `closest_point()`.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
+- Fix `intersect_with()` ending Python or running forever on some pairs of meshes (issue #696).
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
 - `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,
   which were silently skipped (issue #1171).

@@ -7,6 +7,24 @@ import vtk
 from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Pyramid, Sphere, Volume, merge, transformations, vtk_version
 
 
+def test_intersect_with_tilted_planes() -> None:
+    # Issue #696: cutting up these two planes ended Python or ran forever.
+    faces = [[0, 1, 2], [1, 2, 3]]
+    plane1 = Mesh([[
+        [11076.22, 12622.3, 1646.08], [11052.6, 12625.15, 1664.37],
+        [11057.87, 12614.88, 1623.54], [11034.25, 12617.73, 1641.82],
+    ], faces])
+    plane2 = Mesh([[
+        [11065.05, 12630.82, 1659.35], [11057.58, 12636.54, 1630.86],
+        [11052.89, 12603.49, 1657.05], [11045.42, 12609.21, 1628.56],
+    ], faces])
+
+    line = plane1.intersect_with(plane2)
+
+    ends = [[11048.894, 12615.963, 1630.487], [11061.575, 12624.067, 1657.42]]
+    np.testing.assert_allclose(line.bounds(), np.transpose(ends).ravel(), atol=0.01)
+
+
 @pytest.mark.parametrize("p0,p1,expected_y", [
     ([0, 0, 0], [0, 800, 0], [399.7766]),
     ([0, -800, 0], [0, 800, 0], [-399.7766, 399.7766]),
