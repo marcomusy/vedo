@@ -95,6 +95,14 @@ def test_volume_logic_operation_covers_both_inputs() -> None:
     assert values[0, 0, 0] and values[-1, -1, -1]
 
 
+# ── Volume.threshold ─────────────────────────────────────────────────────────
+
+def test_volume_threshold_single_value() -> None:
+    labels = np.arange(27).reshape(3, 3, 3) % 4
+    vol = vedo.Volume(labels).threshold(above=2, below=2, replace=1, replace_value=0)
+    np.testing.assert_array_equal(vol.tonumpy(), labels == 2)
+
+
 # ── Volume.color ──────────────────────────────────────────────────────────────
 
 def test_volume_color_single_string() -> None:
