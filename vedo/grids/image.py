@@ -524,6 +524,7 @@ class Image(vedo.visual.ImageVisual):
         # the extent of a cropped or padded image does not start at 0
         x0, y0, _ = self.dataset.GetExtent()[::2]
         if pixels:
+            left, right, bottom, top = (m or 0 for m in (left, right, bottom, top))
             extractVOI.SetVOI(
                 x0 + left, x0 + d[0] - right - 1, y0 + bottom, y0 + d[1] - top - 1, 0, 0
             )
@@ -1040,8 +1041,9 @@ class Image(vedo.visual.ImageVisual):
                 source points
             target_pts (list):
                 target points
-            transform (vtkTransform):
-                a vtkTransform object can be supplied
+            transform (LinearTransform, NonLinearTransform, vtkTransform):
+                transform to be used instead of the source and target points.
+                It maps the pixel positions of the output image to those of the input image
             sigma : (float), optional
                 stiffness of the interpolation
             mirroring (bool):
@@ -1051,12 +1053,12 @@ class Image(vedo.visual.ImageVisual):
             alpha (float):
                 opacity of the filled margins
         """
+        parents = [self]
         if transform is None:
             # source and target must be filled
             transform = vtki.vtkThinPlateSplineTransform()
             transform.SetBasisToR2LogR()
 
-            parents = [self]
             if isinstance(source_pts, vedo.Points):
                 parents.append(source_pts)
                 source_pts = source_pts.coordinates
@@ -1089,7 +1091,7 @@ class Image(vedo.visual.ImageVisual):
             transform.SetTargetLandmarks(ptsou)
         else:
             # ignore source and target
-            pass
+            transform = getattr(transform, "T", transform)
 
         reslice = vtki.new("ImageReslice")
         reslice.SetInputData(self.dataset)
