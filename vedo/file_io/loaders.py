@@ -168,6 +168,31 @@ def _load(inputobj, unpack=True, force=False, *, conversion_target=None):
 
 
 ########################################################################
+def _legacy_vtk_reader(name):
+    reader = vtki.new(name)
+    reader.ReadAllScalarsOn()
+    reader.ReadAllVectorsOn()
+    reader.ReadAllTensorsOn()
+    reader.ReadAllFieldsOn()
+    reader.ReadAllNormalsOn()
+    reader.ReadAllColorScalarsOn()
+    return reader
+
+
+def _read_dataset(reader, filename, *, strict):
+    errors = []
+    if strict:
+        reader.AddObserver("ErrorEvent", lambda *_: errors.append(True))
+        reader.GetExecutive().AddObserver("ErrorEvent", lambda *_: errors.append(True))
+    status = reader.Update()
+    output = reader.GetOutput()
+
+    if not output or (strict and (status is False or errors or reader.GetErrorCode())):
+        vedo.logger.error(f"unable to load {filename}")
+        return None
+    return output
+
+
 def _load_file(filename, unpack, *, conversion_target=None):
     fl = str(filename).lower()
 
@@ -208,11 +233,13 @@ def _load_file(filename, unpack, *, conversion_target=None):
     ######################################################## volumetric:
     elif fl.endswith(
         (".tif", ".tiff", ".slc", ".vti", ".mhd", ".nrrd", ".nii", ".dem", ".cube", ".dx")
-    ):
+    ) or (fl.endswith(".vtk") and conversion_target in ("vti", "tif", "mhd")):
         if fl.endswith(".cube"):
             _, objt = loadGaussianCube(filename)
         else:
             img = loadImageData(filename)
+            if img is None:
+                return None
             objt = Volume(img)
 
     ######################################################### 2D images:
@@ -288,13 +315,7 @@ def _load_file(filename, unpack, *, conversion_target=None):
     ########################################################### polygonal mesh:
     else:
         if fl.endswith(".vtk"):  # read all legacy vtk types
-            reader = vtki.new("DataSetReader")
-            reader.ReadAllScalarsOn()
-            reader.ReadAllVectorsOn()
-            reader.ReadAllTensorsOn()
-            reader.ReadAllFieldsOn()
-            reader.ReadAllNormalsOn()
-            reader.ReadAllColorScalarsOn()
+            reader = _legacy_vtk_reader("DataSetReader")
         elif fl.endswith(".ply"):
             reader = vtki.new("PLYReader")
         elif fl.endswith(".obj"):
@@ -329,15 +350,8 @@ def _load_file(filename, unpack, *, conversion_target=None):
             reader.SetGeometryFileName(filename)
         else:
             reader.SetFileName(filename)
-        errors = []
-        if conversion_target is not None:
-            reader.AddObserver("ErrorEvent", lambda *_: errors.append(True))
-            reader.GetExecutive().AddObserver("ErrorEvent", lambda *_: errors.append(True))
-        status = reader.Update()
-        routput = reader.GetOutput()
-
-        if not routput or (conversion_target is not None and (status is False or errors or reader.GetErrorCode())):
-            vedo.logger.error(f"unable to load {filename}")
+        routput = _read_dataset(reader, filename, strict=conversion_target is not None)
+        if routput is None:
             return None
 
         if isinstance(routput, vtki.vtkUnstructuredGrid):
@@ -1128,7 +1142,15 @@ def loadOpenDX(filename: str | os.PathLike) -> vtki.vtkImageData | None:
 def loadImageData(filename: str | os.PathLike) -> vtki.vtkImageData | None:
     """Read and return a `vtkImageData` object from file."""
     filename = str(filename)
-    if ".cube" in filename.lower():
+    if filename.lower().endswith(".vtk"):
+        # DataSetReader can hide errors from its internal StructuredPointsReader.
+        reader = _legacy_vtk_reader("StructuredPointsReader")
+        reader.SetFileName(filename)
+        if not reader.IsFileStructuredPoints():
+            vedo.logger.error(f"no volumetric data in VTK file {filename}")
+            return None
+        return _read_dataset(reader, filename, strict=True)
+    if filename.lower().endswith(".cube"):
         _, volume = loadGaussianCube(filename)
         return volume.dataset
     elif filename.lower().endswith(".dx"):

@@ -169,6 +169,8 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
             if "https://" in input_obj:
                 input_obj = vedo.file_io.download(input_obj, verbose=False)
             img = vedo.file_io.loadImageData(input_obj)
+            if img is None:
+                raise ValueError(f"Cannot read volume from {input_obj}")
             self.filename = str(input_obj)
 
         else:
