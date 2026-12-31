@@ -374,8 +374,8 @@ class LinearTransform:
         return self
 
     def __mul__(self, A):
-        """Pre-multiply 2 transfomations."""
-        return self.concatenate(A, pre_multiply=True)
+        """Pre-multiply 2 transfomations. Returns a new transformation."""
+        return self.clone().concatenate(A, pre_multiply=True)
 
     def get_concatenated_transform(self, i) -> LinearTransform:
         """Get intermediate matrix by concatenation index."""

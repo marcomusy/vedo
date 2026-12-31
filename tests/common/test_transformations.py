@@ -197,3 +197,14 @@ def test_align_to_invert_moves_source_onto_smaller_target() -> None:
     moved.align_to(target, rigid=True, invert=True)
 
     assert np.allclose(moved.coordinates, source.coordinates, atol=0.01)
+
+
+def test_linear_transform_product_keeps_the_factors() -> None:
+    A = vedo.LinearTransform().translate([1, 0, 0])
+    B = vedo.LinearTransform().scale(2)
+    MA, MB = A.matrix, B.matrix
+    assert np.allclose((A * B).matrix, MA @ MB)
+    assert np.allclose((A * MB).matrix, MA @ MB)
+    assert np.allclose((B * A).matrix, MB @ MA)
+    assert np.allclose(A.matrix, MA)
+    assert np.allclose(B.matrix, MB)
