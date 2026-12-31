@@ -16,6 +16,8 @@ All notable changes to the project will be documented in this file.
   now point outwards. One cap, and with `extrude()` also the sides, pointed inwards, so `volume()` was wrong.
 - Fix `Line.find_index_at_position()` returning a wrong index after `closest_point(return_cell_id=True)`
   or a `find_cells_*()` method, and those methods returning wrong cells after it.
+- `find_cell()`, `closest_point()`, `intersect_with_line()` and the `find_cells_*()` methods no longer
+  search the old dataset after `threshold()`, `crop()`, `triangulate()` or `compute_connections()`.
 - `build_lut()` now keeps colors and opacity together when sorting scalar positions.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.

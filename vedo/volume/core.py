@@ -254,9 +254,11 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
         vedo.logger.warning("Volume.c() is deprecated, use Volume.cmap() instead")
         return self.cmap(*args, **kwargs)
 
-    def _update(self, data, reset_locators=False):
-        # reset_locators here is dummy
+    def _update(self, data, reset_locators=True):
         self.dataset = data
+        if reset_locators:
+            self.cell_locator = None
+            self.point_locator = None
         self.mapper.SetInputData(data)
         self.dataset.GetPointData().Modified()
         self.mapper.Modified()

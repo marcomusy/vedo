@@ -146,7 +146,7 @@ class RectilinearGrid(PointAlgorithms, MeshVisual):
     def actor(self, _):
         pass
 
-    def _update(self, data, reset_locators=False):
+    def _update(self, data, reset_locators=True):
         self.dataset = data
         if reset_locators:
             self.cell_locator = None

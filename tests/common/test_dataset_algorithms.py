@@ -129,6 +129,28 @@ def test_find_cells_and_closest_point_do_not_affect_each_other() -> None:
         np.testing.assert_allclose(np.sort(queries[i](sphere)), alone[i])
 
 
+def test_find_cell_after_the_grid_changed() -> None:
+    points = [[x, y, z] for z in range(5) for y in range(2) for x in range(2)]
+    voxels = [list(range(4 * i, 4 * i + 8)) for i in range(4)]
+    grid = UnstructuredGrid([points, voxels, [11] * 4])
+    grid.celldata["id"] = np.arange(4)
+
+    assert grid.find_cell([0.5, 0.5, 3.5]) == 3
+    grid.threshold("id", above=2)
+    assert grid.ncells == 2
+    assert grid.find_cell([0.5, 0.5, 3.5]) == 1
+    assert grid.find_cell([0.5, 0.5, 0.5]) == -1
+
+
+def test_find_cells_after_cropping_a_volume() -> None:
+    volume = Volume(np.zeros((5, 5, 5)))
+    bounds = [3.2, 3.8, 3.2, 3.8, 3.2, 3.8]
+
+    assert list(volume.find_cells_in_bounds(bounds)) == [63]
+    volume.crop(VOI=(2, 4, 2, 4, 2, 4))
+    assert list(volume.find_cells_in_bounds(bounds)) == [7]
+
+
 def test_integrate_and_interpolate(dataset_bundle) -> None:
     vol = dataset_bundle["vol"]
     tm = dataset_bundle["tm"]
