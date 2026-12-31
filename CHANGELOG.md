@@ -12,6 +12,8 @@ All notable changes to the project will be documented in this file.
 - `find_cells_in_bounds()` now returns sorted IDs of cells that intersect the query box.
   Previously, cells could be included when only their bounding boxes overlapped the query box.
 - Fix `cmap()` to sample both colormap endpoints and interpolate opacity across the actual palette.
+- All faces returned by `extrude()`, `extrude_linear()`, `extrude_and_trim_with()` and `Text3D(depth=...)`
+  now point outwards. One cap, and with `extrude()` also the sides, pointed inwards, so `volume()` was wrong.
 - Fix `Line.find_index_at_position()` returning a wrong index after `closest_point(return_cell_id=True)`
   or a `find_cells_*()` method, and those methods returning wrong cells after it.
 - `build_lut()` now keeps colors and opacity together when sorting scalar positions.

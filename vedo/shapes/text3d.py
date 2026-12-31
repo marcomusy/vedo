@@ -12,6 +12,7 @@ import vedo.vtkclasses as vtki
 
 from vedo import settings, utils
 from vedo.mesh import Mesh
+from vedo.mesh.core import _orient_outwards
 from vedo.shapes.text_utils import _reps, _get_font_letter
 
 
@@ -373,7 +374,7 @@ class Text3D(Mesh):
                 extrude.SetVector(0, 0, 1)
                 extrude.SetScaleFactor(depth * dy)
                 extrude.Update()
-                tpoly = extrude.GetOutput()
+                tpoly = _orient_outwards(extrude.GetOutput())
 
         return tpoly
 
