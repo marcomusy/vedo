@@ -748,8 +748,6 @@ class Volume(VolumeAlgorithms, VolumeVisual, VolumeSlicingMixin):
 
         # sanity checks
         if above is not None and below is not None:
-            if above == below:
-                return self
             if above > below:
                 vedo.logger.warning("in volume.threshold(), above > below, skip.")
                 return self
