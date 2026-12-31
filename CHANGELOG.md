@@ -7,6 +7,8 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `utils.is_ragged()` to detect mixed scalars and sequences in either order.
+  With `deep=True`, it now compares lengths at every depth across all branches (PR #1390).
 - `find_cells_in_bounds()` now returns sorted IDs of cells that intersect the query box.
   Previously, cells could be included when only their bounding boxes overlapped the query box.
 - Fix `cmap()` to sample both colormap endpoints and interpolate opacity across the actual palette.
