@@ -718,8 +718,17 @@ def loadGmesh(filename: str | os.PathLike) -> Mesh:
             break
     elements = []
     for i in range(index_elements + 1, index_elements + 1 + nelements):
-        ele = lines[i].split()
-        elements.append([int(ele[-3]), int(ele[-2]), int(ele[-1])])
+        ele = [int(v) for v in lines[i].split()]
+        # element-number, element-type, number-of-tags, tags..., node-numbers...
+        etype, nodes = ele[1], ele[3 + ele[2] :]
+        if etype in (1, 8, 15):  # lines and points are not faces
+            continue
+        if etype in (2, 9):  # triangles
+            elements.append(nodes[:3])
+        elif etype in (3, 10, 16):  # quadrangles
+            elements.append(nodes[:4])
+        else:
+            elements.append(nodes[-3:])
 
     poly = utils.buildPolyData(node_coords, elements, index_offset=1)
     return Mesh(poly)
