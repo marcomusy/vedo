@@ -111,7 +111,11 @@ class PointTransformMixin:
         icp.SetStartByMatchingCentroids(use_centroids)
         icp.Update()
 
-        self.apply_transform(icp.GetMatrix())
+        M = icp.GetMatrix()
+        if invert:
+            # icp.Inverse() swaps source and target, so M moves target onto self
+            M.Invert()
+        self.apply_transform(M)
 
         self.pipeline = utils.OperationNode(
             "align_to", parents=[self, target], comment=f"rigid = {rigid}"
