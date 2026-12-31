@@ -10,6 +10,8 @@ All notable changes to the project will be documented in this file.
 - `find_cells_in_bounds()` now returns sorted IDs of cells that intersect the query box.
   Previously, cells could be included when only their bounding boxes overlapped the query box.
 - Fix `cmap()` to sample both colormap endpoints and interpolate opacity across the actual palette.
+- Fix `Line.find_index_at_position()` returning a wrong index after `closest_point(return_cell_id=True)`
+  or a `find_cells_*()` method, and those methods returning wrong cells after it.
 - `build_lut()` now keeps colors and opacity together when sorting scalar positions.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.
