@@ -2625,27 +2625,35 @@ def make_ticks(
         if x1 > 0:
             up_bound = pow(10, np.ceil(np.log10(x1)))
 
-        if low_bound < 0:
-            if up_bound < 0:
-                negaxis = np.arange(low_bound, int(up_bound / s) * s)
-            else:
-                if -low_bound / s > 1.0e06:
-                    return np.array([0.0, 1.0]), ["", ""]
-                negaxis = np.arange(low_bound, 0, s)
+        # For a narrow range far from zero, generate only the visible tick lattice.
+        if max(-low_bound, up_bound) / s > 1.0e06:
+            if (x1 - x0) / s > 1.0e06:
+                return np.array([0.0, 1.0]), ["", ""]
+            first = np.ceil(x0 / s) * s
+            local_ticks = np.arange(first, x1, s)
+            fulaxis = np.unique(np.clip(np.r_[x0, local_ticks, x1], x0, x1))
         else:
-            negaxis = np.array([])
-
-        if up_bound > 0:
-            if low_bound > 0:
-                posaxis = np.arange(int(low_bound / s) * s, up_bound, s)
+            if low_bound < 0:
+                if up_bound < 0:
+                    negaxis = np.arange(low_bound, int(up_bound / s) * s)
+                else:
+                    if -low_bound / s > 1.0e06:
+                        return np.array([0.0, 1.0]), ["", ""]
+                    negaxis = np.arange(low_bound, 0, s)
             else:
-                if up_bound / s > 1.0e06:
-                    return np.array([0.0, 1.0]), ["", ""]
-                posaxis = np.arange(0, up_bound, s)
-        else:
-            posaxis = np.array([])
+                negaxis = np.array([])
 
-        fulaxis = np.unique(np.clip(np.concatenate([negaxis, posaxis]), x0, x1))
+            if up_bound > 0:
+                if low_bound > 0:
+                    posaxis = np.arange(int(low_bound / s) * s, up_bound, s)
+                else:
+                    if up_bound / s > 1.0e06:
+                        return np.array([0.0, 1.0]), ["", ""]
+                    posaxis = np.arange(0, up_bound, s)
+            else:
+                posaxis = np.array([])
+
+            fulaxis = np.unique(np.clip(np.concatenate([negaxis, posaxis]), x0, x1))
         # end of the nightmare
 
         if useformat and not logscale:
