@@ -195,3 +195,17 @@ def test_reconstruct_surface_of_flat_cloud(axis):
     assert surf.ncells > 0
     assert np.allclose(surf.vertices[np.unique(surf.cells), axis], 2, atol=0.01)
     assert 1.0 <= surf.area() <= 1.25
+
+
+def test_closest_point_after_compute_connections() -> None:
+    small = np.random.default_rng(0).random((30, 3))
+    large = np.random.default_rng(1).random((60, 3)) + 5
+    points = vedo.Points(np.vstack([small, large]))
+    points.closest_point([0, 0, 0], n=2)
+    points.compute_connections(1, mode=2)
+    assert points.npoints == 60
+
+    q = [5.5, 5.5, 5.5]
+    nearest = np.sort(np.linalg.norm(large - q, axis=1))[:2]
+    found = points.closest_point(q, n=2)
+    np.testing.assert_allclose(np.linalg.norm(found - q, axis=1), nearest, atol=1e-5)

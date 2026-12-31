@@ -1014,7 +1014,7 @@ class PointAnalyzeMixin:
             raise ValueError(f"compute_connections(): unknown mode {mode}")
 
         cpf.Update()
-        self._update(cpf.GetOutput(), reset_locators=False)
+        self._update(cpf.GetOutput())
         return self
 
     def compute_camera_distance(self) -> np.ndarray:

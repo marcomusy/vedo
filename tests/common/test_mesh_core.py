@@ -197,6 +197,19 @@ def test_intersect_with_line_after_deleting_cells(delete) -> None:
     assert len(mesh.intersect_with_line(*center)) == 1
 
 
+def test_searches_after_triangulate() -> None:
+    p0, p1 = [0.1, 0.2, -5], [0.1, 0.2, 5]
+    fresh = Cube().triangulate()
+    mesh = Cube()
+    mesh.closest_point(p1, return_cell_id=True)
+    mesh.intersect_with_line(p0, p1, return_ids=True)
+    mesh.triangulate()
+
+    assert mesh.closest_point(p1, return_cell_id=True) == fresh.closest_point(p1, return_cell_id=True)
+    ids = mesh.intersect_with_line(p0, p1, return_ids=True)[1]
+    assert list(ids) == list(fresh.intersect_with_line(p0, p1, return_ids=True)[1])
+
+
 def test_lazy_vertex_normals_match_explicit_compute() -> None:
     sphere = Sphere(res=6).triangulate()
     vertices = np.asarray(sphere.vertices).copy()

@@ -174,7 +174,7 @@ class ExplicitStructuredGrid(CommonAlgorithms, PointsVisual):
     def actor(self, _):
         pass
 
-    def _update(self, data, reset_locators=False):
+    def _update(self, data, reset_locators=True):
         self.dataset = data
         if self._geometry_filter is not None:
             self._geometry_filter.SetInputData(data)

@@ -710,7 +710,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         tf.SetPassVerts(False)
         tf.SetInputData(self.dataset)
         tf.Update()
-        self._update(tf.GetOutput(), reset_locators=False)
+        self._update(tf.GetOutput())
         self.lw(0).lighting("default").pickable()
         self.pipeline = OperationNode(
             "split_polylines",
@@ -784,7 +784,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
 
         tf.SetInputData(self.dataset)
         tf.Update()
-        self._update(tf.GetOutput(), reset_locators=False)
+        self._update(tf.GetOutput())
         self.lw(0).lighting("default").pickable()
 
         self.pipeline = OperationNode(

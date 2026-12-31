@@ -80,7 +80,7 @@ class MeshMetricsMixin:
             pdnorm.SetSplitting(False)
         pdnorm.Update()
         out = pdnorm.GetOutput()
-        self._update(out, reset_locators=False)
+        self._update(out)
         return self
 
     def _mass_properties(self):

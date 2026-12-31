@@ -464,7 +464,7 @@ class UnstructuredGrid(PointAlgorithms, MeshVisual):
     def actor(self, _):
         pass
 
-    def _update(self, data, reset_locators=False):
+    def _update(self, data, reset_locators=True):
         self.dataset = data
         if reset_locators:
             self.cell_locator = None
@@ -765,7 +765,7 @@ class UnstructuredGrid(PointAlgorithms, MeshVisual):
         bf.SetImplicitFunction(plane)
         bf.Update()
 
-        self._update(bf.GetOutput(), reset_locators=False)
+        self._update(bf.GetOutput())
         self.pipeline = utils.OperationNode(
             "extract_cells_on_plane",
             parents=[self],
