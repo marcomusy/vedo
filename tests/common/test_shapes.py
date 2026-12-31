@@ -193,6 +193,18 @@ def test_line_from_existing_line_object() -> None:
     assert np.allclose(ln.vertices, source.vertices)
 
 
+def test_line_index_does_not_depend_on_other_searches() -> None:
+    line = vedo.Line([[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]])
+    point = [1, 0.25, 0]
+    assert line.find_index_at_position(point) == pytest.approx(1.25)
+    # the line is a single cell
+    assert line.closest_point(point, return_cell_id=True) == 0
+    assert line.find_cells_along_line([0, 0, 0], [1, 0, 0]).tolist() == [0]
+    assert line.find_index_at_position(point) == pytest.approx(1.25)
+    assert line.find_cells_in_bounds([-1, 2], [-1, 2], [-1, 2]).tolist() == [0]
+    assert line.find_index_at_position(point) == pytest.approx(1.25)
+
+
 def test_line_eval2d_decreasing_x() -> None:
     line = Line([(2, 0, 0), (0, 2, 0)])
     assert np.allclose(line.eval2d(1), [1, 1])
