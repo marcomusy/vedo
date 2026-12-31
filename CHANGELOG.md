@@ -7,11 +7,15 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Fix `utils.is_ragged()` to detect mixed scalars and sequences in either order.
+  With `deep=True`, it now compares lengths at every depth across all branches (PR #1390).
 - `find_cells_in_bounds()` now returns sorted IDs of cells that intersect the query box.
   Previously, cells could be included when only their bounding boxes overlapped the query box.
 - Fix `cmap()` to sample both colormap endpoints and interpolate opacity across the actual palette.
 - All faces returned by `extrude()`, `extrude_linear()`, `extrude_and_trim_with()` and `Text3D(depth=...)`
   now point outwards. One cap, and with `extrude()` also the sides, pointed inwards, so `volume()` was wrong.
+- Fix `Line.find_index_at_position()` returning a wrong index after `closest_point(return_cell_id=True)`
+  or a `find_cells_*()` method, and those methods returning wrong cells after it.
 - `build_lut()` now keeps colors and opacity together when sorting scalar positions.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.
@@ -19,12 +23,16 @@ All notable changes to the project will be documented in this file.
   The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
   (read as extra vertex indices). Comments after the data and counts on the header line are also accepted.
+- `Volume("file.vtk")` and `vedo --convert file.vtk --to vti` (or `tif`, `mhd`) now read legacy
+  VTK structured points, including volumes saved by `volume.write("file.vtk")` (PR #1398).
+- Fix `align_to(invert=True)`, which moved the object away from the target instead of onto it.
 - Fix `Volume.operation("*", 0)`, which left the volume unchanged.
 - Fix the logical `Volume.operation()` (`and`, `or`, `xor`, `nand`, `nor`) on volumes with different bounds:
   the common grid stopped short of the upper bounds.
 - Fix `closest_point()` returning the origin after `find_cells_along_line()`, `find_cells_along_plane()`
   finding nothing, and `find_cells_in_bounds()` finding too many cells after `closest_point()`.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
+- Fix `intersect_with()` ending Python or running forever on some pairs of meshes (issue #696).
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
 - `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,
   which were silently skipped (issue #1171).
@@ -76,6 +84,8 @@ All notable changes to the project will be documented in this file.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
   so nothing was visible (issue #151).
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
+- Fix `compute_clustering()` giving the labels to the wrong points, unless the points of each cluster
+  were next to each other in the list (issue #1075).
 - `clone()` of a `Volume`, `RectilinearGrid`, `StructuredGrid` or `ExplicitStructuredGrid` shared the data
   arrays with the original, so editing the clone's voxels or point data changed both.
 - `TetMesh`, `UnstructuredGrid`, `StructuredGrid`, `RectilinearGrid`, `Assembly`, `LinearTransform`,
@@ -96,6 +106,8 @@ All notable changes to the project will be documented in this file.
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
 - `LegendBox` accepts `(label, color)` pairs as entries (issue #829).
 - Fix `fit_circle()` raising `ValueError` for 2D points. The center now has the dimension of the input (issue #1341).
+- Fix `collide_with()` raising `IndexError` when the two meshes do not touch: `metadata` did not accept
+  an empty list, and returned `None` for an empty array.
 - Fix `fit_line()`, `fit_circle()`, `fit_plane()` and `fit_sphere()` returning wrong results for point
   clouds far from the origin, by computing in double precision (`fit_sphere()` also centers the data).
 - Preserve per-point colors in `Tube` when consecutive points coincide, including repeated endpoints and line meshes.

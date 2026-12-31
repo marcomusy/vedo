@@ -400,6 +400,7 @@ def _close_cracks(poly):
             if (b, a) not in edges:
                 outgoing.setdefault(a, []).append(b)
 
+        found = False
         corners = ((a, v, b) for a in outgoing for v in outgoing[a] for b in outgoing.get(v, ()))
         for a, v, b in corners:
             va, vb = points[a] - points[v], points[b] - points[v]
@@ -409,15 +410,19 @@ def _close_cracks(poly):
                 continue
             # Split the longer edge at the shorter edge's endpoint.
             i, j, m = (a, v, b) if aa > bb else (v, b, a)
-            n = edges[i, j]
+            n = edges.get((i, j))
+            if n is None:  # already split in this pass
+                continue
             x = next(k for k in faces[n] if k not in (i, j))
             if x == m:
                 continue
             faces[n] = [i, m, x]
             faces.append([m, j, x])
             sources.append(sources[n])
-            break
-        else:
+            del edges[i, j]
+            edges[j, x] = len(faces) - 1
+            found = True
+        if not found:
             break
 
     if len(faces) == count:

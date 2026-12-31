@@ -193,13 +193,23 @@ def test_invalid_font_geometry_is_rejected_before_vtk(tmp_path, simple_font, cha
     assert not (tmp_path / "marker").exists()
 
 
-@pytest.mark.parametrize("font, char", [("Calco", "b"), ("Quikhand", "i")])
+@pytest.mark.parametrize("font, char", [("Calco", "b"), ("Quikhand", "i"), ("Theemim", "$")])
 def test_extruded_glyph_with_a_slit_is_closed(font, char):
     text = vedo.Text3D(char, font=font)
     before = text.ncells
     for mesh in (text.extrude(0.2), text.extrude_linear(0.2), vedo.Text3D(char, font=font, depth=0.2)):
         assert mesh.triangulate().clean().is_closed()
     assert text.ncells == before
+
+
+def test_close_cracks_with_slits_on_two_sides_of_a_triangle():
+    from vedo.shapes.text3d import _close_cracks
+
+    points = [[0, 0], [2, 0], [0, 2], [1, 0], [1, 1], [1, -1], [2, 2]]
+    faces = [[0, 1, 2], [0, 5, 3], [3, 5, 1], [1, 6, 4], [4, 6, 2]]
+    mesh = vedo.Mesh(_close_cracks(vedo.Mesh([points, faces]).dataset))
+    assert mesh.ncells == 7
+    assert mesh.boundaries().ncells == 5  # only the outline is left
 
 
 def test_flat_text_skips_crack_repair(monkeypatch):

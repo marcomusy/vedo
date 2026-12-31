@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 import vedo
-from vedo import Assembly, Box, LinearTransform, NonLinearTransform, Sphere
+from vedo import Assembly, Box, Ellipsoid, LinearTransform, NonLinearTransform, Sphere
 
 
 # ── LinearTransform ──────────────────────────────────────────────────────────
@@ -176,3 +176,14 @@ def test_assembly_rotation_around_a_point_matches_mesh(axis, origin) -> None:
         rotate(40, around=(5, 1, -2))
         rotate(np.pi / 6, rad=True, around=(0, 3, 1))
     np.testing.assert_allclose(asse.bounds(), mesh.bounds(), atol=1e-5)
+
+
+def test_align_to_invert_moves_source_onto_smaller_target() -> None:
+    source = Ellipsoid(axis1=(1, 0, 0), axis2=(0, 2, 0), axis3=(0, 0, 3))
+    # the target is only a part of the source
+    target = source.clone().cut_with_plane(origin=(0, 0, -1), normal=(0, 0, 1))
+    moved = source.clone().rotate_z(8).shift(0.2, 0.1, 0.05)
+
+    moved.align_to(target, rigid=True, invert=True)
+
+    assert np.allclose(moved.coordinates, source.coordinates, atol=0.01)

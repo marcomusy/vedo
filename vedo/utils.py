@@ -1348,10 +1348,10 @@ def is_sequence(arg) -> bool:
 
 def is_ragged(arr, deep=False) -> bool:
     """
-    A ragged or inhomogeneous array in Python is an array
-    with arrays of different lengths as its elements.
-    To check if an array is ragged, we iterate through the elements
-    and check if their lengths are the same.
+    Check whether elements have different lengths or mix scalars and sequences.
+
+    By default, compare only the immediate elements of `arr`. With `deep=True`,
+    compare elements at each nesting depth across all branches.
 
     Examples:
     ```python
@@ -1359,16 +1359,21 @@ def is_ragged(arr, deep=False) -> bool:
     print(is_ragged(arr, deep=True))  # output: True
     ```
     """
-    n = len(arr)
-    if n == 0:
-        return False
-    if is_sequence(arr[0]):
-        length = len(arr[0])
-        for i in range(1, n):
-            if len(arr[i]) != length or (deep and is_ragged(arr[i])):
+    lengths = []
+
+    def check(seq, depth):
+        for item in seq:
+            # Mesh faces are commonly lists. Skip the iterable checks for them.
+            size = len(item) if type(item) is list or is_sequence(item) else None
+            if depth == len(lengths):
+                lengths.append(size)
+            elif lengths[depth] != size:
+                return True
+            if deep and size is not None and check(item, depth + 1):
                 return True
         return False
-    return False
+
+    return check(arr, 0)
 
 
 def flatten(list_to_flatten) -> list:

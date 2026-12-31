@@ -246,16 +246,17 @@ class Line(Mesh):
         tf.Update()
         polyline = tf.GetOutput()
 
-        if not self.cell_locator:
-            self.cell_locator = vtki.new("StaticCellLocator")
-            self.cell_locator.SetDataSet(polyline)
-            self.cell_locator.BuildLocator()
+        # do not share self.cell_locator: the other searches need the cells
+        # of the line itself, while the cells of polyline are its segments
+        locator = vtki.new("StaticCellLocator")
+        locator.SetDataSet(polyline)
+        locator.BuildLocator()
 
         q = [0, 0, 0]
         cid = vtki.mutable(0)
         dist2 = vtki.mutable(0)
         subid = vtki.mutable(0)
-        self.cell_locator.FindClosestPoint(p, q, cid, subid, dist2)
+        locator.FindClosestPoint(p, q, cid, subid, dist2)
 
         # find the 2 points
         a = polyline.GetCell(cid).GetPointId(0)

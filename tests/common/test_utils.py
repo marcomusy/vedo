@@ -8,6 +8,7 @@ import pytest
 from vedo.utils import (
     closest,
     get_uv,
+    is_ragged,
     line_line_distance,
     make3d,
     make_bands,
@@ -46,6 +47,29 @@ from vedo.utils import (
 def test_make3d(input_values, expected) -> None:
     result = make3d(input_values)
     assert np.array_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    ("values", "shallow", "deep"),
+    [
+        ([], False, False),
+        ([1, 2, 3], False, False),
+        ([[], []], False, False),
+        ([[], 1], True, True),
+        ([[1], [2, 3]], True, True),
+        ([5, [1, 2]], True, True),
+        ([[1, 2], [3, 4], 5], True, True),
+        ([[[1], [2]], [[3], [4]]], False, False),
+        ([[[1], [2, 3]], [[4], [5]]], False, True),
+        ([[[[1], [2, 3]]]], False, True),
+        ([[[1]], [[2, 3]]], False, True),
+        ([[1, 2], [[3], [4]]], False, True),
+        (np.arange(12).reshape(2, 2, 3), False, False),
+    ],
+)
+def test_is_ragged(values, shallow, deep) -> None:
+    assert is_ragged(values) is shallow
+    assert is_ragged(values, deep=True) is deep
 
 
 def test_circle_from_3points_integer_coordinates() -> None:

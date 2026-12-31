@@ -2342,6 +2342,9 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         bf = vtki.new("IntersectionPolyDataFilter")
         bf.SetGlobalWarningDisplay(0)
         bf.SetTolerance(tol)
+        # Only the lines are needed: also cutting up the two meshes may never end.
+        bf.SplitFirstOutputOff()
+        bf.SplitSecondOutputOff()
         bf.SetInputData(0, self.dataset)
         bf.SetInputData(1, mesh2.dataset)
         bf.Update()
