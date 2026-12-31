@@ -4,7 +4,10 @@ import numpy as np
 import pytest
 import vtk
 
-from vedo import Assembly, Box, Cone, Cube, Grid, Mesh, Points, Pyramid, Sphere, Volume, merge, transformations, vtk_version
+from vedo import (
+    Assembly, Box, Cone, Cube, Disc, Grid, Mesh, Plane, Points, Pyramid, Sphere, Star, Text3D, Volume,
+    merge, transformations, vtk_version,
+)
 
 
 @pytest.mark.parametrize("p0,p1,expected_y", [
@@ -542,3 +545,38 @@ def test_boolean_does_not_mutate_input_normals(method: int) -> None:
     assert b.properties.GetInterpolation() == b_interp
     assert a.dataset.GetMTime() == a_mtime
     assert b.dataset.GetMTime() == b_mtime
+
+
+def _signed_volume(mesh: Mesh) -> float:
+    # Positive if all faces point outwards, wrong if only some of them do.
+    # Without the offset, faces at z=0 would not count.
+    mesh = mesh.clone().triangulate()
+    points = mesh.coordinates.astype(float) + 10
+    p0, p1, p2 = points[np.array(mesh.cells)].transpose(1, 0, 2)
+    return np.einsum("ij,ij->", p0, np.cross(p1, p2)) / 6
+
+
+@pytest.mark.parametrize("shift", [1.5, -1.5])
+@pytest.mark.parametrize("method", ["extrude", "extrude_linear"])
+@pytest.mark.parametrize(
+    "shape",
+    [Plane(s=(1, 2)), Star(n=5), Disc(r1=0.5, r2=1), Text3D("ab"), Text3D("w", font="Quikhand")],
+    ids=["plane", "star", "ring", "text", "shape touching itself"],
+)
+def test_extruded_faces_point_outwards(shape: Mesh, method: str, shift: float) -> None:
+    solid = getattr(shape, method)(shift)
+    expected = pytest.approx(shape.area() * 1.5, rel=1e-3)
+    assert _signed_volume(solid) == expected
+    assert solid.volume() == expected
+
+
+def test_trimmed_extrusion_faces_point_outwards() -> None:
+    surface = Plane(pos=(0, 0, 3), s=(5, 5))
+    solid = Plane(s=(1, 2)).extrude_and_trim_with(surface, strategy="bound")
+    assert _signed_volume(solid) == pytest.approx(6, rel=1e-3)
+
+
+def test_text_with_depth_has_faces_pointing_outwards() -> None:
+    flat, solid = Text3D("ab"), Text3D("ab", depth=0.5)
+    height = np.ptp(solid.coordinates[:, 2])
+    assert _signed_volume(solid) == pytest.approx(flat.area() * height, rel=1e-3)
