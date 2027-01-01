@@ -23,6 +23,7 @@ All notable changes to the project will be documented in this file.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.
 - Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
+- `A * B` returns a new `LinearTransform`. Previously it also changed `A`.
 - Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
   The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
