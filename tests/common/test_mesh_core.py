@@ -527,6 +527,15 @@ def test_merge_accepts_raw_vtk_polydata() -> None:
     assert np.asarray(merged.pointdata["OriginalMeshID"]).size == 3
 
 
+def test_loop_subdivide_after_deleting_cells() -> None:
+    # A point that no cell uses made the result empty (see issue #813).
+    mesh = Grid(res=(10, 10)).triangulate().delete_cells([0, 1])
+
+    mesh.subdivide(method=0)
+
+    assert mesh.ncells == 4 * 198
+
+
 @pytest.mark.parametrize("plane,index", [("x", 0), ("y", 1), ("z", 2)])
 def test_project_on_plane_cartesian_intercept(plane, index) -> None:
     # `point` is the intercept of the cartesian plane: it used to be ignored,
