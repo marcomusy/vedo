@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pytest
 
@@ -47,3 +49,19 @@ def test_write_triangle_strip_and_polygon(tmp_path, extension) -> None:
         assert output.read_text().splitlines()[1] == "6 3 0"
     assert mesh.dataset.GetNumberOfStrips() == 1
     assert mesh.cells == [[1, 4, 5, 3]]
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "expected"),
+    [("a.mp4", "", True), ("a.mp4", " -c:v copy", False), ("a.gif", "", False)],
+)
+def test_ffmpeg_video_pixel_format(monkeypatch, name, options, expected) -> None:
+    # Not all players open yuv444p, which ffmpeg picks for png images (see issue #210).
+    commands = []
+    monkeypatch.setattr(os, "system", lambda cmd: commands.append(cmd) or 0)
+
+    video = vedo.Video(name, backend="ffmpeg")
+    video.options += options
+    video.close()
+
+    assert ("-pix_fmt yuv420p" in commands[0]) is expected
