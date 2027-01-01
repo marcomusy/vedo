@@ -846,7 +846,7 @@ class Image(vedo.visual.ImageVisual):
         subtr.Update()
 
         color_window = scalarRange[1] - scalarRange[0]
-        color_level = color_window / 2
+        color_level = (scalarRange[1] + scalarRange[0]) / 2
         original_color = vtki.new("ImageMapToWindowLevelColors")
         original_color.SetWindow(color_window)
         original_color.SetLevel(color_level)
@@ -1110,9 +1110,12 @@ class Image(vedo.visual.ImageVisual):
         """
         Return an inverted image (inverted in each color channel).
         """
-        rgb = self.tonumpy()
-        data = 255 - np.array(rgb)
-        self._update(_get_img(data))
+        data = self.tonumpy()
+        if self.channels in (2, 4):  # keep the opacity
+            data[:, :, :-1] = 255 - data[:, :, :-1]
+        else:
+            data = 255 - data
+        self._update(_get_img(data, flip=data.ndim == 2))
         self.pipeline = utils.OperationNode("invert", parents=[self], c="#f28482")
         return self
 
@@ -1139,7 +1142,8 @@ class Image(vedo.visual.ImageVisual):
         """
         rgb = self.tonumpy()
         if rgb.ndim == 3:
-            intensity = np.sum(rgb, axis=2) / 3
+            ncolors = self.channels - 1 if self.channels in (2, 4) else self.channels
+            intensity = np.mean(rgb[:, :, :ncolors], axis=2)
         else:
             intensity = rgb
 
