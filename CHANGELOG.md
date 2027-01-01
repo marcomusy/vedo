@@ -43,6 +43,8 @@ All notable changes to the project will be documented in this file.
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
 - `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,
   which were silently skipped (issue #1171).
+- Fix `Image.crop(pixels=True)` with only some of the margins, and `Image.warp(transform=...)`,
+  which now also accepts a `LinearTransform`. Both crashed.
 - Fix `Volume.slab()` after `crop()` or `pad()`: it combined the wrong slices or crashed.
   `slab_bounding_box` now matches the bounds of the volume.
 - Fix `utils.triangle_solver()` returning impossible triangles with a negative or zero side
