@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from vedo.pyplot import CornerHistogram, violin
+from vedo.pyplot import CornerHistogram, violin, whisker
 from vedo.utils import vtk2numpy
 
 
@@ -52,3 +52,8 @@ def test_corner_histogram_minbin_skips_only_leading_bins(minbin, logscale):
         expected_ys = np.log10(expected_ys + 1)
     np.testing.assert_allclose(xs, expected_xs)
     np.testing.assert_allclose(ys, expected_ys)
+
+
+def test_whisker_accepts_integer_data() -> None:
+    data = [1, 2, 3, 4, 9]
+    assert whisker(data).info == whisker(np.array(data, dtype=float)).info
