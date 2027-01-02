@@ -73,6 +73,8 @@ All notable changes to the project will be documented in this file.
   `delete_cells_by_point_index()`, which kept the search trees of the old cells.
 - Buttons were also pressed by the picks made for hover legends and mouse callbacks,
   so moving the mouse over a button pressed it and one click pressed it several times (issues #995 and #1034).
+- Fix `subdivide(method=0)` returning an empty mesh when some points are not used by any cell,
+  for example after `delete_cells()` (see issue #813).
 - `make_bands()` returned an empty array when all input values are equal
   (or the input has a single element) instead of one value per input.
 - `transform_point()` and `move()` of a single point in `LinearTransform` and

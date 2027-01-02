@@ -888,6 +888,14 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         tri_mesh = triangles.GetOutput()
         if method == 0:
             sdf = vtki.new("LoopSubdivisionFilter")
+            used = np.unique(vtk2numpy(tri_mesh.GetPolys().GetConnectivityArray()))
+            if len(used) < tri_mesh.GetNumberOfPoints():
+                # this filter fails if some points do not belong to any cell
+                clean = vtki.new("CleanPolyData")
+                clean.PointMergingOff()
+                clean.SetInputData(tri_mesh)
+                clean.Update()
+                tri_mesh = clean.GetOutput()
         elif method == 1:
             sdf = vtki.new("LinearSubdivisionFilter")
         elif method == 2:
