@@ -2395,7 +2395,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         return msh
 
     def intersect_with_line(
-        self, p0, p1=None, return_ids=False, tol=0
+        self, p0, p1=None, return_ids=False, tol=0, all_hits=False
     ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
         """
         Return the list of points intersecting the mesh
@@ -2405,10 +2405,16 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         in which case `p1` is ignored.
 
         Use `return_ids` to return the cell ids along with point coords.
+        Set `all_hits=True` to return distinct intersections in order from
+        `p0` to `p1`, including successive crossings in the same direction
+        (e.g. a stack of open surfaces). Coincident hits at a shared edge
+        or vertex return one point and one incident cell id.
+
         Pass `tol` to set the intersection tolerance.
-        Acceptance of near misses depends on the VTK locator: the
-        `vtkStaticCellLocator` workaround used for VTK 9.7.0–9.7.1 can admit
-        near-edge intersections that `vtkOBBTree` rejects at the same tolerance.
+        With `tol=0`, the default mode uses 1/10000 of the segment length
+        and `all_hits=True` uses zero tolerance. A positive tolerance can
+        admit near misses along edges with `vtkStaticCellLocator`, used for
+        `all_hits=True` and on VTK 9.7.0–9.7.1.
 
         Examples:
             ```python
@@ -2436,37 +2442,40 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         p0 = np.asarray(p0, dtype=float)
         p1 = np.asarray(p1, dtype=float)
 
-        if not tol:
+        if not tol and not all_hits:
             tol = mag(p1 - p0) / 10000
 
         explicit_tol = vedo.vtk_version >= (9, 7, 0)
         # These releases index cell-local coordinates with global point ids in
         # vtkOBBTree (VTK fix 023cea962593eb3501f94afeb61f519c22f6fe90).
         use_fallback = (9, 7, 0) <= vedo.vtk_version <= (9, 7, 1)
-        if not self.line_locator or (
-            not explicit_tol and self.line_locator.GetTolerance() != tol
-        ):
-            self.line_locator = vtki.new("StaticCellLocator" if use_fallback else "OBBTree")
-            self.line_locator.SetDataSet(self.dataset)
-            if not explicit_tol:
-                self.line_locator.SetTolerance(tol)
-            self.line_locator.BuildLocator()
-
+        use_cell_locator = all_hits or use_fallback
         vpts = vtki.vtkPoints()
-        if use_fallback:
-            vpts.SetDataTypeToDouble()
         idlist = vtki.vtkIdList()
-        if explicit_tol:
-            self.line_locator.IntersectWithLine(p0, p1, tol, vpts, idlist)
+        if use_cell_locator:
+            vpts.SetDataTypeToDouble()
+            self._ensure_cell_locator().IntersectWithLine(p0, p1, tol, vpts, idlist)
         else:
-            self.line_locator.IntersectWithLine(p0, p1, vpts, idlist)
+            if not self.line_locator or (
+                not explicit_tol and self.line_locator.GetTolerance() != tol
+            ):
+                self.line_locator = vtki.new("OBBTree")
+                self.line_locator.SetDataSet(self.dataset)
+                if not explicit_tol:
+                    self.line_locator.SetTolerance(tol)
+                self.line_locator.BuildLocator()
+
+            if explicit_tol:
+                self.line_locator.IntersectWithLine(p0, p1, tol, vpts, idlist)
+            else:
+                self.line_locator.IntersectWithLine(p0, p1, vpts, idlist)
 
         n = vpts.GetNumberOfPoints()
         pts2 = np.zeros((n, 3))
         for i in range(n):
             vpts.GetPoint(i, pts2[i])
 
-        if use_fallback and n > 1:
+        if use_cell_locator and n > 1:
             def classify_hit(index):
                 """Return VTK's inside (1), outside (0) or error (-1) code."""
                 face = self.dataset.GetCell(idlist.GetId(index))
@@ -2476,16 +2485,15 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 )
 
             # Cell locators report each incident cell at shared edges/vertices.
-            # Keep alternating entrance/exit hits as OBBTree does. This also
-            # removes near-edge hits on adjacent faces admitted by tol, without
-            # merging nearby entrance and exit points on a thin surface.
+            # Use roundoff, not tol, to distinguish crossings of thin surfaces.
+            # Default mode also requires alternating entry and exit as in OBBTree.
             scale = max(mag(p1 - p0), np.max(np.abs(pts2)))
             epsilon = 8 * np.finfo(float).eps * scale
             keep = []
             last, last_sense = None, 0
             polygon = vtki.get_class("Polygon")
-            for i in range(n):
-                cell = self.dataset.GetCell(idlist.GetId(i))
+
+            def crossing_sense(cell):
                 normal = [0.0, 0.0, 0.0]
                 if cell.IsA("vtkTriangleStrip"):
                     # A strip's point order is not a polygon boundary. Use the
@@ -2501,7 +2509,11 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                     normal = np.cross(b - a, c - a)
                 else:
                     polygon.ComputeNormal(cell.GetPoints(), normal)
-                sense = np.sign(np.dot(normal, p1 - p0))
+                return np.sign(np.dot(normal, p1 - p0))
+
+            for i in range(n):
+                cell = self.dataset.GetCell(idlist.GetId(i))
+                sense = 0 if all_hits else crossing_sense(cell)
                 if last is not None and (
                     (sense and sense == last_sense)
                     or mag(pts2[i] - pts2[last]) <= epsilon
@@ -2526,7 +2538,7 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
                 [idlist.GetId(i) for i in range(idlist.GetNumberOfIds())],
                 dtype=np.uint32,
             )
-            if use_fallback and n > 1:
+            if use_cell_locator and n > 1:
                 pts_ids = pts_ids[keep]
             return (pts2, pts_ids)
 

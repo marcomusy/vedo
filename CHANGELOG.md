@@ -7,6 +7,9 @@ All notable changes to the project will be documented in this file.
 
 ## Changes and Fixes
 
+- Add `Mesh.intersect_with_line(..., all_hits=True)` to find all crossings of merged
+  open surfaces facing the same direction. Hits at a shared edge or vertex count once
+  (issue #875).
 - Fix `utils.is_ragged()` to detect mixed scalars and sequences in either order.
   With `deep=True`, it now compares lengths at every depth across all branches (PR #1390).
 - `find_cells_in_bounds()` now returns sorted IDs of cells that intersect the query box.

@@ -5,7 +5,7 @@ import pytest
 import vtk
 
 from vedo import (
-    Assembly, Box, Cone, Cube, Disc, Grid, Mesh, Plane, Points, Pyramid, Sphere, Star, Text3D, Volume,
+    Assembly, Box, Circle, Cone, Cube, Disc, Grid, Mesh, Plane, Points, Pyramid, Sphere, Star, Text3D, Volume,
     merge, transformations, vtk_version,
 )
 
@@ -113,6 +113,35 @@ def test_intersect_with_line_sphere(p0, p1, expected_y) -> None:
             [0.0] * cell.GetNumberOfPoints(),
         )
         assert float(distance2) < 1e-6
+
+
+def test_intersect_with_line_all_hits_open_surfaces() -> None:
+    # Issue #875: all ten disks face the same way.
+    disks = [Circle().z(i / 3).rotate_x(i).triangulate() for i in range(10)]
+    mesh = merge(disks)
+    a, b = (0.22, -0.18, 3.1), (-0.11, 0.6, -0.02)
+    expected = np.vstack([disk.intersect_with_line(a, b) for disk in reversed(disks)])
+
+    points, ids = mesh.intersect_with_line(a, b, all_hits=True, return_ids=True)
+    assert points.shape == (10, 3)
+    np.testing.assert_allclose(points, expected, atol=1e-6)
+    np.testing.assert_array_equal(ids // disks[0].ncells, np.arange(9, -1, -1))
+    # Switching modes must keep the two locator caches independent.
+    assert len(mesh.intersect_with_line(a, b)) == 1
+    reverse_points, reverse_ids = mesh.intersect_with_line(b, a, all_hits=True, return_ids=True)
+    np.testing.assert_allclose(reverse_points, points[::-1])
+    np.testing.assert_array_equal(reverse_ids, ids[::-1])
+
+
+@pytest.mark.parametrize("xy", [(0.5, 0.5), (0, 0)])
+def test_intersect_with_line_all_hits_shared_edge_or_vertex(xy) -> None:
+    vertices = [[x, y, z] for z in (0, 2e-4) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    mesh = Mesh([vertices, [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]])
+    points, ids = mesh.intersect_with_line(
+        [*xy, -1], [*xy, 1], tol=1e-3, all_hits=True, return_ids=True,
+    )
+    np.testing.assert_allclose(points, [[*xy, 0], [*xy, 2e-4]], atol=1e-9)
+    np.testing.assert_array_equal(ids // 2, [0, 1])
 
 
 def test_intersect_with_line_preserves_close_crossings() -> None:
