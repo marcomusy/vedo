@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 
-from vedo import settings
 from vedo.colors import get_color
 from vedo.grids.image import Image
 

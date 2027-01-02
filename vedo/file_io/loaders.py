@@ -5,7 +5,6 @@ from __future__ import annotations
 import glob
 import math
 import os
-from tempfile import TemporaryDirectory
 from typing import Any
 
 import numpy as np

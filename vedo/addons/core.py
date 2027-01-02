@@ -5,7 +5,6 @@ from __future__ import annotations
 """Core utility functions extracted from vedo.addons."""
 
 import numpy as np
-from typing_extensions import Self
 
 import vedo
 import vedo.vtkclasses as vtki

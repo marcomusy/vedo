@@ -4,18 +4,16 @@ from __future__ import annotations
 
 """Planar and near-planar primitive shapes."""
 
-from typing import Any
 import numpy as np
 
 import vedo
 import vedo.vtkclasses as vtki
 
-from vedo import settings, utils
-from vedo.core.transformations import LinearTransform, pol2cart, cart2spher, spher2cart
-from vedo.colors import get_color, printc
+from vedo import utils
+from vedo.core.transformations import LinearTransform, pol2cart
+from vedo.colors import get_color
 from vedo.mesh import Mesh
-from vedo.pointcloud import Points, merge
-from vedo.grids.image import Image
+from vedo.pointcloud import Points
 
 
 class Triangle(Mesh):

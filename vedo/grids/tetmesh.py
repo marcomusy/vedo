@@ -2,9 +2,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 import os
-import time
 from weakref import ref as weak_ref_to
-from typing import Any
 from typing_extensions import Self
 import numpy as np
 
@@ -19,11 +17,8 @@ from vedo.core.summary import (
     summary_panel,
     summary_string,
 )
-from vedo.core import PointAlgorithms
 from vedo.mesh import Mesh
 from vedo.file_io import download
-from vedo.visual import MeshVisual
-from vedo.core.transformations import LinearTransform
 from .unstructured import UnstructuredGrid
 
 

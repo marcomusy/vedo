@@ -6,8 +6,7 @@ from typing import Any
 
 import vedo
 import vedo.vtkclasses as vtki
-from vedo import addons, utils
-from vedo.plotter.events import Event
+from vedo import utils
 
 
 __docformat__ = "google"

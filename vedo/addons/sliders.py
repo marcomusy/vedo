@@ -4,7 +4,6 @@ from __future__ import annotations
 
 """Slider widgets extracted from vedo.addons."""
 
-import os
 from typing_extensions import Self
 import numpy as np
 

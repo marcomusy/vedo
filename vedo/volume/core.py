@@ -16,7 +16,6 @@ import vedo
 import vedo.core.transformations as transformations
 from vedo import utils
 from vedo.core.summary import format_bounds, summary_panel, summary_string
-from vedo.mesh import Mesh
 from vedo.core import VolumeAlgorithms
 from vedo.visual import VolumeVisual
 from .slicing import VolumeSlicingMixin

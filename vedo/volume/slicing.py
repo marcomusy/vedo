@@ -4,14 +4,11 @@ from __future__ import annotations
 
 """Slicing mixin for Volume."""
 
-import os
-
 import numpy as np
 
 import vedo.vtkclasses as vtki
 
 import vedo
-import vedo.core.transformations as transformations
 from vedo import utils
 from vedo.mesh import Mesh
 

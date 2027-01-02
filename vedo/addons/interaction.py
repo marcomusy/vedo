@@ -4,9 +4,7 @@ from __future__ import annotations
 
 """Interactive contour and point-cloud tools extracted from vedo.addons."""
 
-
 import numpy as np
-from typing_extensions import Self
 
 import vedo
 import vedo.vtkclasses as vtki

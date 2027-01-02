@@ -4,20 +4,11 @@ from __future__ import annotations
 
 """Isosurface and object browser applications."""
 
-import os
-
 import numpy as np
 
-import vedo.vtkclasses as vtki
-
 import vedo
-from vedo.colors import color_map, get_color
-from vedo.utils import is_sequence, lin_interpolate, mag, precision
+from vedo.utils import is_sequence, precision
 from vedo.plotter import Plotter
-from vedo.pointcloud import fit_plane, Points
-from vedo.shapes import Line, Ribbon, Spline, Text2D
-from vedo.pyplot import CornerHistogram, histogram
-from vedo.addons import SliderWidget
 
 
 class IsosurfaceBrowser(Plotter):
