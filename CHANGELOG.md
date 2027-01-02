@@ -119,6 +119,8 @@ All notable changes to the project will be documented in this file.
   malformed cell counts and invalid vertex indices with a clear CLI message.
 - Fix `pointcolors[i] = color` being drawn only the first time (issue #908).
 - Ignore NaN when auto-ranging `color_map` on an array, so one NaN no longer turns every color black.
+- `Video(backend="ffmpeg")` writes mp4, m4v, mov and mkv files with the pixel format `yuv420p`,
+  because Firefox for example does not play `yuv444p` (see issue #210).
 - `utils.get_uv()` raised `LinAlgError` for faces smaller than ~1e-3 lying in a coordinate plane;
   it now uses the 2x2 minor with the largest determinant instead of an absolute threshold.
 - `LegendBox` accepts `(label, color)` pairs as entries (issue #829).

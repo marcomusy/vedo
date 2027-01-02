@@ -134,6 +134,11 @@ class Video:
 
         ########################################
         if self.backend == "ffmpeg":
+            options = self.options
+            is_h264 = self.name.lower().endswith((".mp4", ".m4v", ".mov", ".mkv"))
+            if is_h264 and options == "-b:v 8000k":  # not changed by the user
+                # not all players open yuv444p, and yuv420p needs an even width and height
+                options += ' -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2"'
             out = os.system(
                 self.command
                 + " "
@@ -142,7 +147,7 @@ class Video:
                 + f"'{self.tmp_dir.name}'"
                 + os.sep
                 + "%01d.png "
-                + self.options
+                + options
                 + " "
                 + f"'{self.name}'"
             )
