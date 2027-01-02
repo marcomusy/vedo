@@ -41,6 +41,9 @@ All notable changes to the project will be documented in this file.
   drawn by `add_line()`, `add_rectangle()` and `add_triangle()`, and their crash on grayscale and RGBA images.
 - Fix `Mesh.geodesic()` returning an empty line on meshes made of quads, such as `Grid()`.
 - Fix `intersect_with()` ending Python or running forever on some pairs of meshes (issue #696).
+- Fix `intersect_with()` returning no lines and `collide_with()` missing contacts on faces that are
+  not triangles, such as those of `Cube()`. Lines in a mesh that also has faces no longer end Python
+  in `collide_with()`.
 - Fix `crop()` of a `Volume` or `Image` after an earlier `crop()` or `pad()`: it kept the wrong region.
 - `Mesh.volume()` and `Mesh.area()` now count quads, polygons and triangle strips,
   which were silently skipped (issue #1171).

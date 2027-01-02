@@ -28,6 +28,65 @@ def test_intersect_with_tilted_planes() -> None:
     np.testing.assert_allclose(line.bounds(), np.transpose(ends).ravel(), atol=0.01)
 
 
+def _total_length(lines) -> float:
+    segments = lines.coordinates[np.array(lines.lines, dtype=int).reshape(-1, 2)]
+    return np.linalg.norm(segments[:, 1] - segments[:, 0], axis=1).sum()
+
+
+def _assert_lines_lie_on_faces(lines, mesh, face_ids) -> None:
+    assert len(face_ids) == lines.ncells
+    faces = mesh.cells
+    for (i, j), face_id in zip(lines.lines, face_ids):
+        face = Mesh([mesh.coordinates[faces[face_id]], [list(range(len(faces[face_id])))]])
+        for p in lines.coordinates[[i, j]]:
+            assert np.linalg.norm(face.closest_point(p) - p) < 1e-5
+
+
+def test_intersect_with_quad_meshes() -> None:
+    cube, sphere = Cube(), Sphere(r=0.6)
+    length = _total_length(cube.clone().triangulate().intersect_with(sphere))
+
+    for a, b in [(cube, sphere), (sphere, cube)]:
+        lines = a.intersect_with(b)
+        assert _total_length(lines) == pytest.approx(length)
+        _assert_lines_lie_on_faces(lines, a, lines.celldata["Input0CellID"])
+        _assert_lines_lie_on_faces(lines, b, lines.celldata["Input1CellID"])
+        assert lines.dataset.GetCellData().GetScalars() is None  # no colors by face
+
+
+def test_intersect_with_coincident_quads() -> None:
+    # On some systems VTK returns a few invalid face ids here.
+    sphere = Sphere(res=16, quads=True)
+    lines = sphere.intersect_with(sphere.clone().rotate_z(90))
+
+    face_ids = lines.celldata["Input0CellID"]
+    assert face_ids.min() >= -1
+    assert face_ids.max() < sphere.ncells
+
+
+def test_collide_with_skips_line_cells() -> None:
+    # The filter reads three points of any cell as a triangle. It crashed if a line had only two.
+    from vedo import Line
+
+    sphere = Sphere(res=12)
+    mixed = merge(sphere, Line([[1.2, -2, 0], [1.2, 2, 0], [1.2, 0, 2]]))
+    other = sphere.clone().pos(0.7, 0, 0)
+
+    assert mixed.ncells == sphere.ncells + 1
+    assert mixed.collide_with(other).ncells == sphere.collide_with(other).ncells
+
+
+def test_collide_with_quad_meshes() -> None:
+    cube, sphere = Cube(), Sphere(r=0.6)
+    n = cube.clone().triangulate().collide_with(sphere).ncells
+
+    for a, b in [(cube, sphere), (sphere, cube)]:
+        lines = a.collide_with(b)
+        assert lines.ncells == n
+        _assert_lines_lie_on_faces(lines, a, lines.metadata["ContactCells1"])
+        _assert_lines_lie_on_faces(lines, b, lines.metadata["ContactCells2"])
+
+
 @pytest.mark.parametrize("p0,p1,expected_y", [
     ([0, 0, 0], [0, 800, 0], [399.7766]),
     ([0, -800, 0], [0, 800, 0], [-399.7766, 399.7766]),

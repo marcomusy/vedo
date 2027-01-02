@@ -2330,6 +2330,25 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         msh.name = self.name + operation + mesh2.name
         return msh
 
+    @staticmethod
+    def _triangles_and_faces(data) -> tuple[vtki.vtkPolyData, np.ndarray]:
+        """Cut the faces into triangles, and tell which face each triangle comes from."""
+        n = data.GetNumberOfCells()
+        if not data.GetNumberOfPolys() and not data.GetNumberOfStrips():
+            return data, np.arange(n)
+        poly = vtki.vtkPolyData()  # with the faces only, cells of other types come first
+        poly.SetPoints(data.GetPoints())
+        poly.SetPolys(data.GetPolys())
+        poly.SetStrips(data.GetStrips())
+        poly.GetFieldData().ShallowCopy(data.GetFieldData())
+        ids = np.arange(n - poly.GetNumberOfCells(), n)
+        poly.GetCellData().AddArray(numpy2vtk(ids, name="faces"))
+        triangles = vtki.new("TriangleFilter")
+        triangles.SetInputData(poly)
+        triangles.Update()
+        poly = triangles.GetOutput()
+        return poly, vtk2numpy(poly.GetCellData().GetArray("faces"))
+
     def intersect_with(self, mesh2, tol=1e-06) -> Self:
         """
         Intersect this Mesh with the input surface to return a set of lines.
@@ -2345,10 +2364,21 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         # Only the lines are needed: also cutting up the two meshes may never end.
         bf.SplitFirstOutputOff()
         bf.SplitSecondOutputOff()
-        bf.SetInputData(0, self.dataset)
-        bf.SetInputData(1, mesh2.dataset)
+        # this filter skips all polygons that are not triangles
+        poly1, faces1 = self._triangles_and_faces(self.dataset)
+        poly2, faces2 = self._triangles_and_faces(mesh2.dataset)
+        bf.SetInputData(0, poly1)
+        bf.SetInputData(1, poly2)
         bf.Update()
         msh = Mesh(bf.GetOutput(), c="k", alpha=1).lighting("off")
+        for name, faces in (("Input0CellID", faces1), ("Input1CellID", faces2)):
+            ids = msh.celldata[name]
+            if ids is not None:
+                # VTK can return invalid ids for faces that lie on faces of the other mesh
+                valid = (ids >= 0) & (ids < len(faces))
+                # in place: setting an array also colors the lines by it
+                ids[valid] = faces[ids[valid]]
+                ids[~valid] = -1
         msh.properties.SetLineWidth(3)
         msh.pipeline = OperationNode(
             "intersect_with", parents=[self, mesh2], comment=f"#pts {msh.npoints}"
@@ -2631,8 +2661,11 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
         transform1 = vtki.vtkTransform()
 
         ipdf.SetCellTolerance(tol)
-        ipdf.SetInputData(0, self.dataset)
-        ipdf.SetInputData(1, mesh2.dataset)
+        # this filter only looks at the first three points of a polygon
+        poly1, faces1 = self._triangles_and_faces(self.dataset)
+        poly2, faces2 = self._triangles_and_faces(mesh2.dataset)
+        ipdf.SetInputData(0, poly1)
+        ipdf.SetInputData(1, poly2)
         ipdf.SetTransform(0, transform0)
         ipdf.SetTransform(1, transform1)
         if return_bool:
@@ -2645,12 +2678,12 @@ class Mesh(MeshVisual, Points, MeshMetricsMixin):
             return bool(ipdf.GetNumberOfContacts())
 
         msh = Mesh(ipdf.GetContactsOutput(), "k", 1).lighting("off")
-        msh.metadata["ContactCells1"] = vtk2numpy(
-            ipdf.GetOutput(0).GetFieldData().GetArray("ContactCells")
-        )
-        msh.metadata["ContactCells2"] = vtk2numpy(
-            ipdf.GetOutput(1).GetFieldData().GetArray("ContactCells")
-        )
+        msh.metadata["ContactCells1"] = faces1[
+            vtk2numpy(ipdf.GetOutput(0).GetFieldData().GetArray("ContactCells"))
+        ]
+        msh.metadata["ContactCells2"] = faces2[
+            vtk2numpy(ipdf.GetOutput(1).GetFieldData().GetArray("ContactCells"))
+        ]
         msh.properties.SetLineWidth(3)
 
         msh.pipeline = OperationNode(
