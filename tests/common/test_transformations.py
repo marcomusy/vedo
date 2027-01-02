@@ -188,6 +188,15 @@ def test_assembly_rotation_around_a_point_matches_mesh(axis, origin) -> None:
     np.testing.assert_allclose(asse.bounds(), mesh.bounds(), atol=1e-5)
 
 
+@pytest.mark.parametrize("kind", [list, np.array, vedo.Points])
+def test_align_with_landmarks_least_squares(kind) -> None:
+    source = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    target = [[1, 2, 3], [3, 2, 3], [1.5, 3, 3], [1, 2, 4]]
+    pts = vedo.Points(source)
+    pts.align_with_landmarks(kind(source), kind(target), least_squares=True)
+    assert np.allclose(pts.coordinates, target, atol=1e-6)
+
+
 def test_align_to_invert_moves_source_onto_smaller_target() -> None:
     source = Ellipsoid(axis1=(1, 0, 0), axis2=(0, 2, 0), axis3=(0, 0, 3))
     # the target is only a part of the source

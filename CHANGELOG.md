@@ -101,6 +101,7 @@ All notable changes to the project will be documented in this file.
 - Apply `settings.use_parallel_projection` to every renderer, including independent
   cameras with `sharecam=False`. See `examples/basic/scale_indicator.py`.
 - Fix `minbin` in `print_histogram()` and `CornerHistogram()` so the remaining bins retain their correct positions and counts.
+- Fix `align_with_landmarks(least_squares=True)`, which crashed when the landmarks were given as lists.
 - Fix `show(viewup=...)` with a vector along the y axis, which put the camera on the focal point,
   so nothing was visible (issue #151).
 - Fix `Histogram1D(density=True)` for non-uniform `bins` and for `weights`: each bin is now divided by its own width and by the total weight, as `numpy.histogram(density=True)` does when all entries lie inside the range (issue #1340).
