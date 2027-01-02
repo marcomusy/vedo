@@ -615,7 +615,7 @@ class LinearTransform:
         newaxis = np.asarray(newaxis) / np.linalg.norm(newaxis)
         initaxis = np.asarray(initaxis) / np.linalg.norm(initaxis)
 
-        if not np.any(initaxis - newaxis):
+        if not np.any(initaxis - newaxis) and not rotation:
             return self
 
         if not np.any(initaxis + newaxis):

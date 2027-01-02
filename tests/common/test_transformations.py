@@ -208,3 +208,15 @@ def test_linear_transform_product_keeps_the_factors() -> None:
     assert np.allclose((B * A).matrix, MB @ MA)
     assert np.allclose(A.matrix, MA)
     assert np.allclose(B.matrix, MB)
+
+
+def test_reorient_applies_rotation_when_axes_are_equal() -> None:
+    lt = LinearTransform().reorient([0, 0, 1], [0, 0, 1], rotation=90)
+    assert np.allclose(lt.transform_point([1, 0, 0]), [0, 1, 0])
+
+    lt = LinearTransform().reorient(
+        [0, 0, 1], [0, 0, 2], around=[1, 0, 0], rotation=np.pi / 2, rad=True
+    )
+    assert np.allclose(lt.transform_point([2, 0, 0]), [1, 1, 0])
+
+    assert LinearTransform().reorient([0, 0, 1], [0, 0, 1]).is_identity()
