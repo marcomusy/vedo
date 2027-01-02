@@ -100,7 +100,7 @@ class PointAnalyzeMixin:
                     data = np.asarray(search_obj.closest_point(p, n=n))
                     center = data.mean(axis=0)
                     cov = (data - center).T @ (data - center)
-                    acoplanarities[i] = np.sqrt(np.linalg.eigvalsh(cov)[0]) / n
+                    acoplanarities[i] = np.sqrt(max(np.linalg.eigvalsh(cov)[0], 0)) / n
                 except (np.linalg.LinAlgError, ValueError, TypeError, IndexError):
                     pass
         else:
@@ -110,7 +110,7 @@ class PointAnalyzeMixin:
                     npts = len(data)
                     center = data.mean(axis=0)
                     cov = (data - center).T @ (data - center)
-                    acoplanarities[i] = np.sqrt(np.linalg.eigvalsh(cov)[0]) / npts
+                    acoplanarities[i] = np.sqrt(max(np.linalg.eigvalsh(cov)[0], 0)) / npts
                 except (np.linalg.LinAlgError, ValueError, TypeError, IndexError):
                     pass
 
@@ -741,6 +741,7 @@ class PointAnalyzeMixin:
                 cov = (points - pointsmean).T @ (points - pointsmean)
                 eigenvalues, eigenvectors = np.linalg.eigh(cov)
                 newline[i] = np.dot(p - pointsmean, eigenvectors[:, 2]) * eigenvectors[:, 2] + pointsmean
+                eigenvalues = np.maximum(eigenvalues, 0)  # can be slightly negative
                 variances[i] = np.sqrt(eigenvalues[0]) + np.sqrt(eigenvalues[1])
             except np.linalg.LinAlgError:
                 pass
@@ -816,7 +817,7 @@ class PointAnalyzeMixin:
                     cv = eigenvectors[:, 0]
                     t = np.dot(cv, ptsmean - p)
                     newpts.append(p + cv * t)
-                    variances.append(np.sqrt(eigenvalues[0]))
+                    variances.append(np.sqrt(max(eigenvalues[0], 0)))
                     if radius is not None:
                         valid.append(1)
                 except np.linalg.LinAlgError:

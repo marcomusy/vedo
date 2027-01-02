@@ -209,3 +209,19 @@ def test_closest_point_after_compute_connections() -> None:
     nearest = np.sort(np.linalg.norm(large - q, axis=1))[:2]
     found = points.closest_point(q, n=2)
     np.testing.assert_allclose(np.linalg.norm(found - q, axis=1), nearest, atol=1e-5)
+
+
+def test_no_nan_on_flat_and_straight_points() -> None:
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        a, b = rng.normal(size=(2, 3))
+        uv = rng.uniform(size=(100, 2))
+        flat = np.outer(uv[:, 0], a) + np.outer(uv[:, 1], b)
+        straight = np.outer(np.linspace(0, 1, 100), a)
+
+        cloud = vedo.Points(flat).compute_acoplanarity(n=10)
+        assert np.allclose(cloud.pointdata["Acoplanarity"], 0, atol=1e-4)
+        cloud = vedo.Points(flat).smooth_mls_2d(n=10)
+        assert np.allclose(cloud.pointdata["MLSVariance"], 0, atol=1e-4)
+        cloud = vedo.Points(straight).smooth_mls_1d(n=10)
+        assert np.allclose(cloud.pointdata["Variances"], 0, atol=1e-4)

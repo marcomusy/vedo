@@ -28,6 +28,8 @@ All notable changes to the project will be documented in this file.
 - Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
 - `A * B` returns a new `LinearTransform`. Previously it also changed `A`.
 - Fix `pyplot.whisker()` crashing on integer data.
+- `compute_acoplanarity()`, `smooth_mls_1d()` and `smooth_mls_2d()` no longer give NaN for some points
+  on a perfectly flat or straight neighborhood.
 - Fix `LinearTransform.reorient()` ignoring `rotation` when `initaxis` and `newaxis` are the same.
 - Fix `compute_hessian()` for parameters at a boundary, where the diagonal was wrong by orders of magnitude
   and the off-diagonal terms were halved.
