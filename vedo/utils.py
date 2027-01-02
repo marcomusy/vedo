@@ -853,82 +853,61 @@ def compute_hessian(
     hessian = np.zeros((n, n))
     f_0 = func(params)  # Central value
 
+    # For each parameter get the step size and the three equally spaced positions
+    # to evaluate. They are centered on the parameter, or shifted when this is
+    # closer than one step to a boundary, so that they all stay within bounds.
+    steps = np.zeros(n)
+    positions = np.zeros((n, 3))
+    for i in range(n):
+        lb, ub = bounds[i] if bounds else (-np.inf, np.inf)
+        h = min(epsilon, (ub - lb) / 2)
+        center = params[i]
+        if center - h < lb:
+            center = lb + h
+        elif center + h > ub:
+            center = ub - h
+        steps[i] = h
+        positions[i] = np.clip([center - h, center, center + h], lb, ub)
+
     # Diagonal elements (second derivatives)
     for i in range(n):
         if verbose:
             vedo.printc(f"Computing Hessian: {i + 1}/{n} for diagonal", delay=0)
-        if bounds:
-            lb, ub = bounds[i]
-        else:
-            lb, ub = -np.inf, np.inf
+        if steps[i] <= 0:  # the bounds leave no room to vary this parameter
+            continue
 
-        # Adaptive step size to stay within bounds
-        h_plus = min(epsilon, ub - params[i])  # Max allowed step upward
-        h_minus = min(epsilon, params[i] - lb)  # Max allowed step downward
-        h = min(h_plus, h_minus)  # Use symmetric step where possible
+        values = []
+        for x in positions[i]:
+            if x == params[i]:
+                values.append(f_0)
+                continue
+            params_i = np.array(params, dtype=float)
+            params_i[i] = x
+            values.append(func(params_i))
 
-        # Avoid zero step size (if parameter is at a boundary)
-        if h <= 0:
-            h = epsilon  # Fallback to one-sided derivative
-
-        # Compute f(x + h) and f(x - h)
-        params_plus = np.copy(params)
-        params_plus[i] = np.clip(params[i] + h, lb, ub)
-        f_plus = func(params_plus)
-
-        params_minus = np.copy(params)
-        params_minus[i] = np.clip(params[i] - h, lb, ub)
-        f_minus = func(params_minus)
-
-        # Central difference for diagonal
-        hessian[i, i] = (f_plus - 2 * f_0 + f_minus) / (h**2)
+        f_minus, f_center, f_plus = values
+        hessian[i, i] = (f_plus - 2 * f_center + f_minus) / (steps[i] ** 2)
 
     # Off-diagonal elements (mixed partial derivatives)
     for i in range(n):
         if verbose:
             vedo.printc(f"Computing Hessian: {i + 1}/{n} for off-diagonal", delay=0)
         for j in range(i + 1, n):
-            if bounds:
-                lb_i, ub_i = bounds[i]
-                lb_j, ub_j = bounds[j]
-            else:
-                lb_i, ub_i = -np.inf, np.inf
-                lb_j, ub_j = -np.inf, np.inf
-
-            # Step sizes for i and j
-            h_i_plus = min(epsilon, ub_i - params[i])
-            h_i_minus = min(epsilon, params[i] - lb_i)
-            h_i = min(h_i_plus, h_i_minus)
-            h_i = max(h_i, 1e-10)  # Prevent division by zero
-
-            h_j_plus = min(epsilon, ub_j - params[j])
-            h_j_minus = min(epsilon, params[j] - lb_j)
-            h_j = min(h_j_plus, h_j_minus)
-            h_j = max(h_j, 1e-10)
+            if steps[i] <= 0 or steps[j] <= 0:
+                continue
 
             # Compute four perturbed points
-            params_pp = np.copy(params)
-            params_pp[i] = np.clip(params[i] + h_i, lb_i, ub_i)
-            params_pp[j] = np.clip(params[j] + h_j, lb_j, ub_j)
-            f_pp = func(params_pp)
-
-            params_pm = np.copy(params)
-            params_pm[i] = np.clip(params[i] + h_i, lb_i, ub_i)
-            params_pm[j] = np.clip(params[j] - h_j, lb_j, ub_j)
-            f_pm = func(params_pm)
-
-            params_mp = np.copy(params)
-            params_mp[i] = np.clip(params[i] - h_i, lb_i, ub_i)
-            params_mp[j] = np.clip(params[j] + h_j, lb_j, ub_j)
-            f_mp = func(params_mp)
-
-            params_mm = np.copy(params)
-            params_mm[i] = np.clip(params[i] - h_i, lb_i, ub_i)
-            params_mm[j] = np.clip(params[j] - h_j, lb_j, ub_j)
-            f_mm = func(params_mm)
+            values = []
+            for xi in (positions[i, 2], positions[i, 0]):
+                for xj in (positions[j, 2], positions[j, 0]):
+                    params_ij = np.array(params, dtype=float)
+                    params_ij[i] = xi
+                    params_ij[j] = xj
+                    values.append(func(params_ij))
+            f_pp, f_pm, f_mp, f_mm = values
 
             # Central difference for off-diagonal
-            hessian[i, j] = (f_pp - f_pm - f_mp + f_mm) / (4 * h_i * h_j)
+            hessian[i, j] = (f_pp - f_pm - f_mp + f_mm) / (4 * steps[i] * steps[j])
             hessian[j, i] = hessian[i, j]  # Symmetric
     return hessian
 
