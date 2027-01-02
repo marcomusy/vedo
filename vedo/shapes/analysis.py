@@ -5,7 +5,6 @@ from __future__ import annotations
 """Analytical/derived shapes extracted from vedo.shapes."""
 
 import numpy as np
-import vedo
 import vedo.vtkclasses as vtki
 
 from vedo import utils

@@ -11,7 +11,6 @@ import numpy as np
 import vedo.vtkclasses as vtki
 
 import vedo
-from vedo import colors
 from vedo import utils
 from vedo.core.transformations import LinearTransform, NonLinearTransform
 

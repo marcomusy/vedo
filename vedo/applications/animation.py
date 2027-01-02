@@ -4,19 +4,13 @@ from __future__ import annotations
 
 """Animation and timeline helper applications."""
 
-import os
-
 import numpy as np
 
-import vedo.vtkclasses as vtki
-
 import vedo
-from vedo.colors import color_map, get_color
-from vedo.utils import is_sequence, lin_interpolate, mag, precision
+from vedo.colors import get_color
+from vedo.utils import is_sequence, lin_interpolate
 from vedo.plotter import Plotter
-from vedo.pointcloud import fit_plane, Points
-from vedo.shapes import Line, Ribbon, Spline, Text2D
-from vedo.pyplot import CornerHistogram, histogram
+from vedo.shapes import Line
 from vedo.addons import SliderWidget
 
 

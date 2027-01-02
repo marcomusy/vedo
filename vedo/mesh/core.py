@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 from collections import Counter
-from collections.abc import MutableSequence
+from collections.abc import Sequence
 from typing import Any
 from typing_extensions import Self
 

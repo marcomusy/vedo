@@ -5,13 +5,11 @@ from __future__ import annotations
 
 """Function- and field-based plotting helpers."""
 
-from typing_extensions import Self
 import numpy as np
 
 import vedo.vtkclasses as vtki
 
 import vedo
-from vedo import settings
 from vedo.core.transformations import cart2spher, spher2cart
 from vedo import addons
 from vedo import colors
@@ -21,7 +19,6 @@ from vedo.pointcloud import Points, merge
 from vedo.mesh import Mesh
 from vedo.assembly import Assembly
 
-from .figure import Figure
 from .charts import Histogram1D, Histogram2D, PlotBars, PlotXY
 
 __all__ = ["plot", "histogram", "fit", "streamplot"]

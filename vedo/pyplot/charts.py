@@ -4,21 +4,13 @@ from __future__ import annotations
 
 """Chart classes for pyplot."""
 
-from typing_extensions import Self
 import numpy as np
 
-import vedo.vtkclasses as vtki
-
 import vedo
-from vedo import settings
-from vedo.core.transformations import cart2spher, spher2cart
-from vedo import addons
 from vedo import colors
 from vedo import utils
 from vedo import shapes
-from vedo.pointcloud import Points, merge
-from vedo.mesh import Mesh
-from vedo.assembly import Assembly
+from vedo.pointcloud import merge
 
 from .figure import LabelData, Figure
 

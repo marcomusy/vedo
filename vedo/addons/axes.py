@@ -4,9 +4,7 @@ from __future__ import annotations
 
 """Axes construction helpers extracted from vedo.addons."""
 
-import os
 import numpy as np
-from typing_extensions import Self
 
 import vedo
 import vedo.vtkclasses as vtki
@@ -15,15 +13,11 @@ from vedo import settings
 from vedo import utils
 from vedo import shapes
 from vedo.core.transformations import LinearTransform
-from vedo.assembly import Assembly, Group
-from vedo.colors import get_color, build_lut, color_map
+from vedo.assembly import Assembly
+from vedo.colors import get_color
 from vedo.mesh import Mesh
-from vedo.pointcloud import Points, Point, merge
-from vedo.grids import TetMesh
-from vedo.volume import Volume
-from vedo.visual import Actor2D
-from vedo.addons.measure import compute_visible_bounds, Ruler3D, RulerAxes
-from vedo.addons.cutters import BoxCutter, PlaneCutter, SphereCutter
+from vedo.pointcloud import merge
+from vedo.addons.measure import compute_visible_bounds, RulerAxes
 from vedo.addons.ui import Icon
 
 

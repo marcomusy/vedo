@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from __future__ import annotations
-import os
 from weakref import ref as weak_ref_to
 
 from typing_extensions import Self

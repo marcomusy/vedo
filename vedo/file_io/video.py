@@ -10,7 +10,6 @@ import vedo
 from vedo import utils
 
 from .scene import screenshot
-from .terminal import ask
 
 __docformat__ = "google"
 __all__ = ["Video"]

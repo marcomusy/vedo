@@ -4,14 +4,11 @@ from __future__ import annotations
 
 """Standalone fitting and pointcloud helper functions."""
 
-from typing_extensions import Self
-
 import numpy as np
 
 import vedo.vtkclasses as vtki
 
 import vedo
-from vedo import colors
 from vedo import utils
 from vedo.core.transformations import LinearTransform
 from .core import Point, Points

@@ -4,14 +4,10 @@ from __future__ import annotations
 
 """Graph plotting utilities."""
 
-import numpy as np
-
 import vedo.vtkclasses as vtki
 
 import vedo
-from vedo import colors
 from vedo import utils
-from vedo import shapes
 from vedo.mesh import Mesh
 from vedo.assembly import Assembly
 
