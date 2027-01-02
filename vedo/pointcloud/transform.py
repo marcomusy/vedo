@@ -239,6 +239,8 @@ class PointTransformMixin:
             lmt.Update()
 
         elif least_squares:
+            source_landmarks = np.asarray(source_landmarks)
+            target_landmarks = np.asarray(target_landmarks)
             cms = source_landmarks.mean(axis=0)
             cmt = target_landmarks.mean(axis=0)
             m = np.linalg.lstsq(
