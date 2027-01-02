@@ -185,6 +185,17 @@ def test_line() -> None:
     assert np.allclose(ln.vertices[-1], [1, 2, 3])
 
 
+@pytest.mark.parametrize("res", [1, 3])
+def test_sweep_closed_line(res) -> None:
+    square = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    surf = Line(square, closed=True).sweep((0, 0, 1), res=res)
+    assert surf.ncells == 4 * res
+    assert np.isclose(surf.area(), 4)
+    # only the top and bottom outlines are open
+    assert np.allclose(surf.boundaries().coordinates[:, 2] % 1, 0)
+    assert np.isclose(Line(square).sweep((0, 0, 1), res=res).area(), 3)
+
+
 def test_line_from_existing_line_object() -> None:
     pts = [[0, 0, 0], [1, 0, 0], [1, 1, 0]]
     source = Line(pts)
