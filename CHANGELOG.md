@@ -28,6 +28,9 @@ All notable changes to the project will be documented in this file.
 - Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
 - `A * B` returns a new `LinearTransform`. Previously it also changed `A`.
 - Fix `pyplot.whisker()` crashing on integer data.
+- Fix `LinearTransform.reorient()` ignoring `rotation` when `initaxis` and `newaxis` are the same.
+- Fix `compute_hessian()` for parameters at a boundary, where the diagonal was wrong by orders of magnitude
+  and the off-diagonal terms were halved.
 - Fix loading of binary `.pcd` files, the default of Open3D, which crashed with a `UnicodeDecodeError`.
   The coordinates are now found by field name instead of always reading the first three columns.
 - Fix loading of `.off` files with vertex colors or normals (all vertices were dropped) or face colors
