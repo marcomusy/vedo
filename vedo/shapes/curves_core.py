@@ -587,37 +587,22 @@ class DashedLine(Mesh):
             self.name = "DashedLine (void)"
             return
 
-        qs = []
-        for ipt in range(len(listp) - 1):
-            p0 = listp[ipt]
-            p1 = listp[ipt + 1]
-            v = p1 - p0
-            vdist = np.linalg.norm(v)
-            n1 = int(vdist / dlen)
-            if not n1:
-                continue
+        # Place the dashes by distance along the whole line, so that segments
+        # shorter than a dash still count. The first and last ones are halved.
+        dists = np.linalg.norm(np.diff(listp, axis=0), axis=1)
+        dists = np.insert(np.cumsum(dists), 0, 0.0)
+        n = int(dists[-1] / dlen + 1e-6)  # do not lose a dash to rounding
+        marks = np.clip((np.arange(n + 2) - 0.5) / n, 0, 1) * dists[-1]
+        ends = np.column_stack([np.interp(marks, dists, x) for x in listp.T])
 
-            for i in range(n1 + 2):
-                ist = (i - 0.5) / n1
-                ist = max(ist, 0)
-                if ist > 1:
-                    qs.append(p1)
-                    break
-                qs.append(p0 + v * ist)
+        pts, lines = [], []
+        for i in range(1, len(marks), 2):
+            # a dash follows the vertices of the line that it runs over
+            inner = listp[(dists > marks[i - 1]) & (dists < marks[i])]
+            lines.append(range(len(pts), len(pts) + len(inner) + 2))
+            pts.extend([ends[i - 1], *inner, ends[i]])
 
-        polylns = vtki.new("AppendPolyData")
-        for i, q1 in enumerate(qs):
-            if not i % 2:
-                continue
-            q0 = qs[i - 1]
-            line_source = vtki.new("LineSource")
-            line_source.SetPoint1(q0)
-            line_source.SetPoint2(q1)
-            line_source.Update()
-            polylns.AddInputData(line_source.GetOutput())
-        polylns.Update()
-
-        super().__init__(polylns.GetOutput(), c, alpha)
+        super().__init__(utils.buildPolyData(pts, lines=lines), c, alpha)
         self.lw(lw).lighting("off")
         self.base = listp[0]
         if closed:
