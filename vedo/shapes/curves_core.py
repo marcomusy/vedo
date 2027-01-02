@@ -469,7 +469,9 @@ class Line(Mesh):
 
         res += 1
         npts = rows * res
-        npolys = (rows - 1) * (res - 1)
+        # a closed line also needs the quads from its last to its first point
+        nsegments = rows if self.is_closed else rows - 1
+        npolys = nsegments * (res - 1)
         points = vtki.vtkPoints()
         points.Allocate(npts)
 
@@ -489,12 +491,13 @@ class Line(Mesh):
         polys = vtki.vtkCellArray()
         polys.Allocate(npolys * 4)
         pts = [0, 0, 0, 0]
-        for row in range(rows - 1):
+        for row in range(nsegments):
+            next_row = (row + 1) % rows
             for col in range(res - 1):
                 pts[0] = col + row * res
                 pts[1] = pts[0] + 1
-                pts[2] = pts[0] + res + 1
-                pts[3] = pts[0] + res
+                pts[3] = col + next_row * res
+                pts[2] = pts[3] + 1
                 polys.InsertNextCell(4, pts)
         surface.SetPoints(points)
         surface.SetPolys(polys)
