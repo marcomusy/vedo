@@ -93,6 +93,8 @@ All notable changes to the project will be documented in this file.
 - Preserve viewport layout, cameras, and object placement in NumPy scene round trips.
 - `Torus()` is now a closed surface, without repeated points and overlapping triangles along the seam.
   The faces of `Torus(quads=True)` point outwards (issue #710).
+- Fix `DashedLine` and `plot(x, y, "--")` drawing nothing, or only some parts, when the points
+  are closer to each other than the length of a dash.
 - Fix `Spline(easing="InCubic")`, which squared the parameter (same as `InQuad`) instead of cubing it.
 - Fix `Arc` ignoring `c` and `alpha`, and returning a wrong `length()` and `eval()` because `alpha` was stored in `is_closed`. The default color is now `k3`, as declared in the signature (issue #1339).
 - Fix `Animation.play()` showing and recording an empty scene: the objects were never added

@@ -14,6 +14,7 @@ from vedo.shapes import (
     Cylinder,
     ConvexHull,
     CSpline,
+    DashedLine,
     KSpline,
     Line,
     Sphere,
@@ -293,6 +294,28 @@ def test_tube_repeated_points_at_large_coordinates():
 
 def test_tube_all_coincident_points():
     assert Tube([(0, 0, 0)] * 3, c=["r", "g", "b"]).npoints == 0
+
+
+def test_dashed_line_between_two_points() -> None:
+    dl = DashedLine((0, 0, 0), (1, 0, 0), spacing=1)
+    x = dl.coordinates[:, 0].reshape(-1, 2)
+    # half a dash at both ends
+    expected = [[0, 0.05], [0.15, 0.25], [0.35, 0.45], [0.55, 0.65], [0.75, 0.85], [0.95, 1]]
+    assert np.allclose(x, expected)
+
+
+@pytest.mark.parametrize("n", [5, 50, 200, 1000, 5000])
+def test_dashed_line_does_not_depend_on_the_resolution(n) -> None:
+    # was empty when all segments are shorter than a dash
+    t = np.linspace(0, np.pi, n)
+    pts = np.c_[np.cos(t), np.sin(t)]
+    length = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
+    dl = DashedLine(pts)
+    dashes = np.linalg.norm(np.diff(dl.coordinates[np.array(dl.lines)], axis=1), axis=2)
+    assert np.isclose(dashes.sum(), length / 2, rtol=0.02)
+    assert np.allclose(dl.coordinates[0], [1, 0, 0])
+    if n > 5:
+        assert np.allclose(np.linalg.norm(dl.coordinates, axis=1), 1, atol=1e-3)
 
 
 def test_spline() -> None:
