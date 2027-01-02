@@ -26,6 +26,7 @@ All notable changes to the project will be documented in this file.
   Discrete positions act as inclusive upper limits, including for uneven intervals (issue #1025).
   Limits that cannot be separated in 65,536 bins raise `ValueError`.
 - Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
+- `fit_line()` and `fit_plane()` no longer need memory for an N x N matrix to fit N points.
 - `A * B` returns a new `LinearTransform`. Previously it also changed `A`.
 - Fix `pyplot.whisker()` crashing on integer data.
 - Fix `LinearTransform.reorient()` ignoring `rotation` when `initaxis` and `newaxis` are the same.

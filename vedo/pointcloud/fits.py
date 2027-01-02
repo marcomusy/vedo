@@ -141,7 +141,7 @@ def fit_line(points: np.ndarray | vedo.Points) -> vedo.shapes.Line:
         points = points.coordinates
     data = np.asarray(points, dtype=float)
     datamean = data.mean(axis=0)
-    _, dd, vv = np.linalg.svd(data - datamean)
+    _, dd, vv = np.linalg.svd(data - datamean, full_matrices=False)
     vv = vv[0]
     # vv contains the first principal component, i.e. the direction
     # vector of the best fit line in the least squares sense.
@@ -237,7 +237,7 @@ def fit_plane(points: np.ndarray | vedo.Points, signed=False) -> vedo.shapes.Pla
     data = np.asarray(points, dtype=float)
     datamean = data.mean(axis=0)
     pts = data - datamean
-    res = np.linalg.svd(pts)
+    res = np.linalg.svd(pts, full_matrices=False)
     dd, vv = res[1], res[2]
     n = np.cross(vv[0], vv[1])
     if signed:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import tracemalloc
+
 import numpy as np
 import pytest
 
@@ -181,3 +183,15 @@ def test_fit_circle_far_from_origin() -> None:
     center, radius, _ = fit_circle(Points(circle + 1e6))
     assert np.isclose(radius, 2, atol=0.05)
     assert np.allclose(center - 1e6, 0, atol=0.05)
+
+
+@pytest.mark.parametrize("fit", [fit_line, fit_plane])
+def test_fit_memory_grows_linearly(fit) -> None:
+    pts = np.random.default_rng(0).normal(size=(4000, 3)) * [3, 2, 0.1]
+    tracemalloc.start()
+    try:
+        fit(pts)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 20e6  # a 4000 x 4000 matrix takes 128 MB
