@@ -256,7 +256,7 @@ def whisker(
 
             ![](https://vedo.embl.es/images/pyplot/whiskers.png)
     """
-    xvals = np.zeros_like(np.asarray(data))
+    xvals = np.zeros_like(np.asarray(data), dtype=float)
     if jitter:
         xjit = np.random.randn(len(xvals)) * s / 9
         xjit = np.clip(xjit, -s / 2.1, s / 2.1)
