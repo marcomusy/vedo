@@ -641,7 +641,7 @@ class RoundedLine(Mesh):
             ```
             ![](https://vedo.embl.es/images/feats/rounded_line.png)
         """
-        pts = utils.make3d(pts)
+        pts = np.array(utils.make3d(pts))  # copy, make3d() can return the input itself
         pts[:, 2] = 0  # project to XY plane; z-coords are not supported
 
         # Remove duplicate consecutive points to avoid division by zero

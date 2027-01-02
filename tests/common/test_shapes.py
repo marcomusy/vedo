@@ -17,6 +17,7 @@ from vedo.shapes import (
     DashedLine,
     KSpline,
     Line,
+    RoundedLine,
     Sphere,
     Spline,
     Text3D,
@@ -443,3 +444,11 @@ def test_line_reverse_keeps_point_data_on_its_points(flip) -> None:
     flip(ln)
     assert np.allclose(np.abs(ln.coordinates[:, 0]), [4, 2, 1])
     assert np.allclose(ln.pointdata["x"], [4, 2, 1])
+
+
+def test_rounded_line_keeps_input_points() -> None:
+    pts = np.array([[0.0, 0, 1], [1, 0, 2], [1, 1, 3]])
+    original = pts.copy()
+    line = RoundedLine(pts, 0.1)
+    assert np.array_equal(pts, original)
+    assert np.allclose(line.bounds()[4:], 0)

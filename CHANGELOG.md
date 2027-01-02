@@ -28,6 +28,7 @@ All notable changes to the project will be documented in this file.
 - Fix the directions returned by `NonLinearTransform.compute_main_axes()`.
 - `A * B` returns a new `LinearTransform`. Previously it also changed `A`.
 - Fix `pyplot.whisker()` crashing on integer data.
+- `RoundedLine` no longer sets the z-coordinates of the array passed as input to zero.
 - Fix `LinearTransform.reorient()` ignoring `rotation` when `initaxis` and `newaxis` are the same.
 - Fix `compute_hessian()` for parameters at a boundary, where the diagonal was wrong by orders of magnitude
   and the off-diagonal terms were halved.
